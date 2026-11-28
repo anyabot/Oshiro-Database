@@ -61,7 +61,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-// the game's own markers (BattleUITexture sprites, tools/export_map_icons.py)
+// the game's own markers (BattleUITexture sprites)
 function loadIcons(): Promise<Icons | null> {
   const names = ["melee", "ranged", "any", "water", "attr1", "attr2", "attr3", "attr4", "attr5"];
   iconsPromise ??= Promise.all([

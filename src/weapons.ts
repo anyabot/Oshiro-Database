@@ -1,4 +1,4 @@
-// Equipment (武器): public/data/weapons.json from tools/export_weapons.py.
+// Equipment (武器): public/data/weapons.json.
 import { createJsonLoader, useJson } from "@altterisk/game-hub/data";
 import type { EffectDefs } from "./effects";
 import type { RawRow } from "./types";
@@ -24,7 +24,7 @@ export interface WeaponSource {
 export interface Weapon {
   id: number;
   name: string;
-  /** English name (tools/translate_weapons.py), null where none */
+  /** English name, null where none */
   name_en?: string | null;
   type: number;
   rarity: number;

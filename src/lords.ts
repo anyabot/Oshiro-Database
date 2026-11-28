@@ -1,4 +1,4 @@
-// Lord outfits (殿の装束, tools/export_lords.py).
+// Lord outfits (殿の装束).
 import { createJsonLoader, useJson } from "@altterisk/game-hub/data";
 import type { Ability, RawRow } from "./types";
 

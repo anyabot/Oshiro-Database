@@ -22,6 +22,24 @@ const feature = (en: string, ja: string): ChangeEntry => ({ kind: "feature", tex
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-11-29",
+    title: { en: "Phone menu and castle girl list", ja: "スマホメニューと城娘一覧" },
+    entries: [
+      feature("On phones, the site's pages open from a menu button instead of a sideways-scrolling bar.",
+        "スマホでは、ページ一覧をメニューボタンから開けるように。"),
+      feature("Castle girl list: new tiles with the ID beside the name, and a sort menu (newest first / by ID).",
+        "城娘一覧: 名前の横にIDを表示する新しいカードと、並び順メニュー(新しい順・ID順)。"),
+    ],
+  },
+  {
+    date: "2026-11-25",
+    title: { en: "Buff stacking", ja: "バフの重複" },
+    entries: [
+      feature("Buff ranking and team builder follow the game's stacking groups: plain % buffs compete only within one group (equipment abilities, formation specialties, possession, giantification, everything else) and multiply across groups.",
+        "バフランキングと編成がゲームの重複グループに対応: 単純な%バフは同じグループ内(装備効果・編成特技・所持・巨大化・その他)では最大値のみ、グループ間では乗算。"),
+    ],
+  },
+  {
     date: "2026-11-24",
     title: { en: "Wild Serpent Oka Castle and the update list", ja: "[荒蛇]岡城と更新履歴" },
     entries: [
@@ -39,6 +57,8 @@ export const RELEASES: Release[] = [
     entries: [
       feature("Voice actor filter on the castle girl list, buff ranking and team builder; the CV on a castle girl's page lists her voice actor's other castle girls.",
         "城娘一覧・バフランキング・編成で声優の絞り込み。城娘ページのCVから同じ声優の城娘へ。"),
+      feature("Buff ranking: DEF-ignoring attacks (防御無視) from special attacks, stratagems and skills.",
+        "バフランキング: 特殊攻撃・計略・特技の防御無視攻撃。"),
     ],
   },
   {
@@ -66,6 +86,10 @@ export const RELEASES: Release[] = [
       feature("Possession buffs, placement filter (melee / ranged / water / boat) and a newest-first castle girl list.",
         "所持効果、配置の絞り込み(近接・遠隔・水上・船)、新着順の城娘一覧。"),
       feature("Stage map: enemy paths and the route abilities they pick up.", "ステージマップ: 敵の進路と経路効果。"),
+      feature("Stage pages: enemy immunities, why enemies take less damage (damage-taken auras), and map effects wave by wave.",
+        "ステージページ: 敵の耐性、敵の被ダメージ軽減の理由(被ダメージ軽減オーラ)、ウェーブごとのマップ効果。"),
+      feature("Buff ranking: filter by stacking (stacks / strongest only).", "バフランキング: 重複の有無で絞り込み(重複可・最大値のみ)。"),
+      feature("Story reader: collapse scenes to skip them when playing.", "ストーリー: シーンを折りたたむと再生時にスキップ。"),
     ],
   },
   {
@@ -81,6 +105,8 @@ export const RELEASES: Release[] = [
         "城娘ページのステータス計算: レベル・改築・限界突破・巨大化。"),
       feature("Stage list laid out like the game's sortie menu, and deployment maps with every placement spot.",
         "ゲームの出陣画面と同じ並びのステージ一覧と、配置マス付きのマップ。"),
+      feature("Buff ranking: utility effects (can't be targeted, skill activation, placement spot changes) and hits per attack.",
+        "バフランキング: 補助効果(攻撃対象外・特技発動・配置マス変化)と攻撃回数。"),
     ],
   },
   {
@@ -99,6 +125,9 @@ export const RELEASES: Release[] = [
         "オレンジ城・ゼーランディア城・ｾｺﾞﾋﾞｱのｱﾙｶｻﾙ・館山城・アテナイ･アクロポリスの改弐"),
       feature("Castle girls with every renovation tier, stages with enemies and deliberations, and the buff ranking.",
         "城娘(全改築段階)、敵と審議付きのステージ、バフランキング。"),
+      feature("Effects as plain sentences, alike effects grouped into one line, with combined totals under each ability.",
+        "効果を読みやすい文で表示。同じ種類の効果は1行にまとめ、能力ごとに合計値も表示。"),
+      feature("English names, with the Japanese name shown beneath and searchable.", "英語名表示(日本語名も併記・検索可)。"),
     ],
   },
 ];

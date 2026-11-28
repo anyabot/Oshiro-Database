@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CheckboxGroup, EmptyState, EntityTile, FilterChip, FilterPanel, ListToolbar, LoadState, Pager, SearchBox, routerLinks } from "@altterisk/game-hub";
+import { CheckboxGroup, EmptyState, EntityTile, FilterChip, FilterPanel, ListToolbar, LoadState, Pager, SearchBox, UnitGrid, routerLinks } from "@altterisk/game-hub";
 import { useHubLabels, useT, type UiKey } from "../i18n";
 import { SOURCE_GROUPS, sourceGroups, useWeapons, weaponDotUrl, weaponIconUrl } from "../weapons";
 import { useEffectDefs } from "../effects";
@@ -96,13 +96,13 @@ export default function Equipment() {
       </FilterPanel>
       <Pager page={page + 1} pages={pages} onPage={onPage} labels={hub.pager} />
       {shown.length === 0 && <EmptyState title={t("noMatchWeapons")} hint={t("noMatchHint")} />}
-      <div className="unit-grid">
+      <UnitGrid density="row">
         {shown.map((w) => (
           <EntityTile
             key={w.id}
             href={`/equipment/${w.id}`}
             renderLink={renderLink}
-            className="unit-tile weapon-tile"
+            className="weapon-tile"
             icon={(
               <span className="weapon-tile__art">
                 {w.dot ? <img className="weapon-dot" src={weaponDotUrl(w.dot)} alt="" loading="lazy" /> : <img src={weaponIconUrl(w.type)} alt="" loading="lazy" />}
@@ -126,7 +126,7 @@ export default function Equipment() {
             )}
           />
         ))}
-      </div>
+      </UnitGrid>
       <Pager page={page + 1} pages={pages} onPage={onPage} labels={hub.pager} />
     </div>
   );

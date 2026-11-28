@@ -1,4 +1,4 @@
-// Stage / enemy data (tools/export_stages.py) and how deliberations (審議) change each enemy.
+// Stage / enemy data and how deliberations (審議) change each enemy.
 import { createJsonLoader, useJson } from "@altterisk/game-hub/data";
 import { describeRow, sideOfTarget, targetJp, type BuffFact, type EffectDefs } from "./effects";
 import { tagEN } from "./labels";
@@ -143,10 +143,10 @@ export const useEnemies = () => useJson<EnemyData>(loader, "enemies");
 export const useEvents = () => useJson<GameEvent[]>(loader, "events");
 
 
-/** Enemy battle sprite, one standing frame (tools/export_enemy_images.py). */
+/** Enemy battle sprite, one standing frame. */
 export const enemyImage = (dot: number) => `${import.meta.env.BASE_URL}enemy-icon/${dot}.webp`;
 
-/** Map background (tools/export_stage_images.py). */
+/** Map background. */
 export const mapImage = (map: number) => `${import.meta.env.BASE_URL}stage-map/${map}.webp`;
 
 export const GROUPS: { k: StageGroup; label: string; jp: string }[] = [
@@ -282,7 +282,7 @@ export function applyStat(base: number, mods: EnemyMod[]): number {
 /** Stage rate (攻撃/耐久/防御補正 %), 0 = unchanged. */
 export const rate = (r: number | undefined) => (r ? r / 100 : 1);
 
-/** The game's sortie-menu art (tools/export_sortie.py), by the exe's sprite key. */
+/** The game's sortie-menu art, by the exe's sprite key. */
 export const sortieImage = (key: number) => `${import.meta.env.BASE_URL}sortie/${key}.webp`;
 
 export interface StageCategory {
@@ -355,7 +355,7 @@ export function findCategory(k: string): { cat?: StageCategory; sub?: StageCateg
 
 export const catLabel = (c: StageCategory, lang: "en" | "ja") => (lang === "ja" ? c.jp : `${c.en} ${c.jp}`);
 
-/** data/sortie.json (tools/export_sortie.py): QuestID -> the card the game shows beside its quest list. */
+/** data/sortie.json: QuestID -> the card the game shows beside its quest list. */
 export const useSortie = () => useJson<{ quest: Record<string, number> }>(loader, "sortie");
 
 const KANJI = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];

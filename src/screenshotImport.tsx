@@ -1,5 +1,5 @@
 // Collection import from screenshots of the in-game list (城娘確認 / 城娘一覧): icons are recognized in the
-// browser (src/iconMatch.ts, hashes from tools/icon_hashes.py), renovation is read off each icon's 改/改弐
+// browser (src/iconMatch.ts), renovation is read off each icon's 改/改弐
 // badge, nothing is uploaded. Sure matches go straight in (with an undo); unsure ones wait for a tick.
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";

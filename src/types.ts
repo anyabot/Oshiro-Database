@@ -1,9 +1,9 @@
-// Shapes of the JSON written by tools/export_units.py.
+// Shapes of the JSON.
 
 export interface UnitIndexEntry {
   id: number;
   name: string;
-  /** English name (tools/data/unit_names_en.json); null when not translated. */
+  /** English name; null when not translated. */
   name_en?: string | null;
   ruby: string | null;
   rarity: number;
@@ -30,7 +30,7 @@ export interface UnitIndexEntry {
   boat?: boolean | null;
   /** voice actor credit (VoiceActor.atb, 「声：」 dropped); shared credits joined with ＆ */
   va?: string | null;
-  /** its romanized form (tools/data/va_names_en.json), when known */
+  /** its romanized form, when known */
   va_en?: string | null;
 }
 

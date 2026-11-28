@@ -1,5 +1,5 @@
 // Who a buff row reaches, read from its receiver text ("All Water castle girls", "Melee castle girls in the
-// formation", "Witch / JFW Base castle girls in range"). scripts/buffs.ts writes one rule per distinct
+// formation", "Witch / JFW Base castle girls in range"). The buff build writes one rule per distinct
 // receiver to public/data/reach.json; the team builder (src/pages/Team.tsx) tests castle girls against it.
 import { CASTLE_EN, CATEGORY_EN, REGION_EN, TRAIT_EN, WEAPON_EN } from "./labels";
 

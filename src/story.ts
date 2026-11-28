@@ -1,4 +1,4 @@
-// Story data (tools/export_story.py) and the scene-script compiler the reader and the player share.
+// Story data and the scene-script compiler the reader and the player share.
 // A scene is the game's own command script: bg / map / chara / face / name / text ([command, param]).
 import { createJsonLoader, useJson } from "@altterisk/game-hub/data";
 
@@ -23,7 +23,7 @@ export const useStoryIndex = () => useJson<StoryIndex>(loader, "story/index");
 export const useSceneFile = (file: string | null) => useJson<SceneFile>(loader, file ? `story/${file}` : null);
 export const loadSceneFile = (file: string) => loader.load<SceneFile>(`story/${file}`);
 
-/** Card art (tools/make_art_buckets.py): bucket, images [n, w, h], faces {n: [[x, y, w, h]]}. */
+/** Card art: bucket, images [n, w, h], faces {n: [[x, y, w, h]]}. */
 export interface ArtData {
   base: string;
   cards: Record<string, [number, [number, number, number][], Record<string, [number, number, number, number][]>?]>;
@@ -32,7 +32,7 @@ export interface ArtData {
 }
 export const useArt = () => useJson<ArtData>(loader, "art");
 export const loadArt = () => loader.load<ArtData>("art");
-/** Scene pictures (tools/export_scene_art.py), keyed by lower-case name. */
+/** Scene pictures, keyed by lower-case name. */
 export interface SceneArt {
   base: string;
   bg: Record<string, [string, number, number]>;

@@ -327,6 +327,8 @@ export const UI = {
   placeTitle_water: { en: "Can also be placed on water spots", ja: "水上マスにも配置可能" },
   byId: { en: "By ID", ja: "ID順" },
   byIdTitle: { en: "Game ID order instead of newest first", ja: "新しい順ではなくID順に並べる" },
+  sortBy: { en: "Sort", ja: "並び順" },
+  sortNewest: { en: "Newest first", ja: "新しい順" },
   twinEntries: { en: "Transformed / twin entries", ja: "変身・別カード" },
   npcEntries: { en: "Tokens / NPC / fodder", ja: "トークン・NPC・素材" },
   rarity: { en: "Rarity", ja: "レアリティ" },

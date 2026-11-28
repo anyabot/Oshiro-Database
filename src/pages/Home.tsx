@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { EntityTile, LoadState, routerLinks } from "@altterisk/game-hub";
+import { EntityTile, LoadState, UnitGrid, UnitTile, routerLinks } from "@altterisk/game-hub";
 import {
   altName, bannerUrl, iconUrl, nameOf, rarityLabel, useAdded, useHome, useMeta, useUnits, weaponLabel,
   type HomeBanner,
@@ -149,19 +149,20 @@ export default function Home() {
         {newUnits.map(([d, list]) => (
           <div key={d} className="home-group">
             <h3>{t("addedOn", { d })}</h3>
-            <div className="unit-grid">
+            <UnitGrid density="row">
               {list.map(({ u }) => (
-                <EntityTile
+                <UnitTile
                   key={u.id}
+                  density="row"
                   href={`/units/${u.id}`}
                   renderLink={renderLink}
-                  className="unit-tile"
-                  icon={u.face ? <img src={iconUrl(u.face)} alt="" width={60} height={60} loading="lazy" /> : <span className="icon-missing" />}
+                  art={u.face ? <img src={iconUrl(u.face)} alt="" width={56} height={56} loading="lazy" /> : <span className="icon-missing small-icon" />}
                   title={nameOf(u)}
+                  id={`#${u.id}`}
                   subtitle={`${altName(u) ? `${altName(u)} · ` : ""}${rarityLabel(meta, u.rarity)} · ${weaponLabel(meta, u.weapon)}`}
                 />
               ))}
-            </div>
+            </UnitGrid>
           </div>
         ))}
       </section>
@@ -175,13 +176,13 @@ export default function Home() {
         {newWeapons.map(([d, list]) => (
           <div key={d} className="home-group">
             <h3>{list.every((x) => x.after) ? t("addedAfter", { d }) : t("addedOn", { d })}</h3>
-            <div className="unit-grid">
+            <UnitGrid density="row">
               {list.map(({ w }) => (
                 <EntityTile
                   key={w.id}
                   href={`/equipment/${w.id}`}
                   renderLink={renderLink}
-                  className="unit-tile weapon-tile"
+                  className="weapon-tile"
                   icon={(
                     <span className="weapon-tile__art">
                       {w.dot ? <img className="weapon-dot" src={weaponDotUrl(w.dot)} alt="" loading="lazy" /> : <img src={weaponIconUrl(w.type)} alt="" loading="lazy" />}
@@ -192,7 +193,7 @@ export default function Home() {
                   subtitle={`${altName(w) ? `${altName(w)} · ` : ""}★${w.rarity} · ${weaponTypeName(weapons, w.type)}`}
                 />
               ))}
-            </div>
+            </UnitGrid>
           </div>
         ))}
       </section>

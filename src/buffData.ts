@@ -1,11 +1,11 @@
-// public/data/buffs.json (scripts/buffs.ts) and the words for its effect keys, shared by the buff ranking
+// public/data/buffs.json and the words for its effect keys, shared by the buff ranking
 // (pages/Buffs.tsx) and the team builder (pages/Team.tsx).
 import { createJsonLoader, useJson } from "@altterisk/game-hub/data";
 import { getLang } from "./i18n";
 import { clauseJa, hasEnglish } from "./effectsJa";
 import type { ReachRule } from "./reach";
 
-/** One row of public/data/buffs.json (scripts/buffs.ts). */
+/** One row of public/data/buffs.json. */
 export interface BuffRow {
   u: number;
   /** renovation tier the slot comes from; -1 = every tier */
@@ -94,7 +94,7 @@ export const STRONGEST_KEY: Record<Layer, "strongestMain" | "strongestEquipment"
   main: "strongestMain", equipment: "strongestEquipment", formation: "strongestFormation", possession: "strongestPossession",
 };
 
-/** Utility effects (scripts/buffs.ts UTILITY): the value is how long they last; PERMANENT = no end. */
+/** Utility effects: the value is how long they last; PERMANENT = no end. */
 export const PERMANENT = 1e9;
 export const isUtil = (k: string) => k.startsWith("util:");
 

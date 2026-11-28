@@ -1,9 +1,19 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { SegmentedButtons, SiteShell, homeLink } from "@altterisk/game-hub";
+import { SegmentedButtons, SiteShell, homeLink, routerLinks } from "@altterisk/game-hub";
 import { LIST_META } from "./meta";
 import { usePageMeta } from "./usePageMeta";
-import { LANGS, hubLabels, setLang, useLang, useT, type Lang } from "./i18n";
+import { LANGS, hubLabels, setLang, useLang, useT, type Lang, type UiKey } from "./i18n";
 import { ChangelogDialog } from "./pages/Changelog";
+
+const renderLink = routerLinks(Link, "to");
+
+/** The site's sections, shown as the bar's nav row and, on phones, as the menu drawer. */
+const NAV: [string, UiKey][] = [
+  ["/", "navHome"], ["/units", "navUnits"], ["/buffs", "navBuffs"], ["/team", "navTeam"], ["/collection", "navCollection"],
+  ["/equipment", "navEquipment"], ["/stages", "navStages"], ["/story", "navStory"], ["/lord", "navLords"], ["/changelog", "navChangelog"],
+];
+const isActive = (pathname: string, href: string) =>
+  href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
 function LanguagePicker() {
   const t = useT();
@@ -26,7 +36,9 @@ export default function App() {
       game="oshiro"
       logo={<img src="/logo.png" alt="" />}
       renderHomeLink={homeLink(Link, "to")}
-      nav={<><NavLink to="/" end>{t("navHome")}</NavLink><NavLink to="/units">{t("navUnits")}</NavLink><NavLink to="/buffs">{t("navBuffs")}</NavLink><NavLink to="/team">{t("navTeam")}</NavLink><NavLink to="/collection">{t("navCollection")}</NavLink><NavLink to="/equipment">{t("navEquipment")}</NavLink><NavLink to="/stages">{t("navStages")}</NavLink><NavLink to="/story">{t("navStory")}</NavLink><NavLink to="/lord">{t("navLords")}</NavLink><NavLink to="/changelog">{t("navChangelog")}</NavLink></>}
+      nav={<>{NAV.map(([to, key]) => <NavLink key={to} to={to} end={to === "/"}>{t(key)}</NavLink>)}</>}
+      menu={[{ items: NAV.map(([href, key]) => ({ href, label: t(key), active: isActive(pathname, href) })) }]}
+      renderLink={renderLink}
       actions={<LanguagePicker />}
       barLabels={hub.bar}
       errorLabels={hub.error}

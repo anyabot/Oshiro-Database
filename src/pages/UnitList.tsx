@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  CheckboxGroup, EmptyState, EntityTile, FilterChip, FilterPanel, ListToolbar, LoadState, Pager, SearchBox, routerLinks,
+  CheckboxGroup, EmptyState, FilterChip, FilterPanel, ListToolbar, LoadState, Pager, SearchBox, UnitGrid, UnitTile, routerLinks,
 } from "@altterisk/game-hub";
 import {
   TERRAINS, altName, categoryLabel, iconUrl, isMainWeapon, nameOf, rarityLabel, regionLabel, terrainLabel,
@@ -135,9 +135,15 @@ export default function UnitList() {
         labels={hub.toolbar}
         activeFilters={activeParams}
         onClearFilters={() => setParams(new URLSearchParams(), { replace: true })}
+        sort={(
+          <select className="hub-select" aria-label={t("sortBy")} title={t("byIdTitle")} value={byId ? "id" : "new"}
+            onChange={(e) => setParam("sort", e.target.value === "id" ? "id" : null)}>
+            <option value="new">{t("sortNewest")}</option>
+            <option value="id">{t("byId")}</option>
+          </select>
+        )}
         actions={(
           <>
-            <FilterChip active={byId} onClick={() => setParam("sort", byId ? null : "id")} title={t("byIdTitle")}>{t("byId")}</FilterChip>
             <FilterChip active={showDup} onClick={() => setParam("dup", showDup ? null : "1")}>{t("twinEntries")}</FilterChip>
             <FilterChip active={showNpc} onClick={() => setParam("npc", showNpc ? null : "1")}>{t("npcEntries")}</FilterChip>
           </>
@@ -168,16 +174,17 @@ export default function UnitList() {
       <Pager page={page + 1} pages={pages} onPage={onPage} labels={hub.pager} />
       {shown.length === 0 && <EmptyState title={t("noMatchUnits")} hint={t("noMatchHint")} />}
 
-      <div className="unit-grid">
+      <UnitGrid density="row">
         {shown.map((u) => (
-          <EntityTile
+          <UnitTile
             key={u.id}
+            density="row"
             href={`/units/${u.id}`}
             renderLink={renderLink}
-            className="unit-tile"
-            icon={u.face ? <img src={iconUrl(u.face)} alt="" width={60} height={60} loading="lazy" /> : <span className="icon-missing" />}
+            art={u.face ? <img src={iconUrl(u.face)} alt="" width={56} height={56} loading="lazy" /> : <span className="icon-missing small-icon" />}
             title={nameOf(u) || t("unnamed")}
-            subtitle={`${altName(u) ? `${altName(u)} · ` : ""}#${u.id} · ${rarityLabel(meta, u.rarity)} · ${weaponLabel(meta, u.weapon)}${u.terrain ? ` · ${terrainLabel(meta, u.terrain)}` : ""}${u.region ? ` · ${regionLabel(meta, u.region)}` : ""}`}
+            id={`#${u.id}`}
+            subtitle={`${altName(u) ? `${altName(u)} · ` : ""}${rarityLabel(meta, u.rarity)} · ${weaponLabel(meta, u.weapon)}${u.terrain ? ` · ${terrainLabel(meta, u.terrain)}` : ""}${u.region ? ` · ${regionLabel(meta, u.region)}` : ""}`}
             badges={(u.traits?.length || u.dup_of || u.transform_of || u.npc || u.renovation === 2) ? (
               <>
                 {u.renovation === 2 && <span className="hub-badge hub-badge--accent" title={t("kaiNiTitle")}>{t("kaiNiBadge")}</span>}
@@ -189,7 +196,7 @@ export default function UnitList() {
             ) : undefined}
           />
         ))}
-      </div>
+      </UnitGrid>
 
       <Pager page={page + 1} pages={pages} onPage={onPage} labels={hub.pager} />
     </div>

@@ -1,4 +1,4 @@
-// Filter option labels with the game's own icons (tools/export_ui_icons.py -> public/ui-icon/).
+// Filter option labels with the game's own icons.
 import type { ReactNode } from "react";
 import { isMainWeapon, terrainWord } from "./data";
 

@@ -1,7 +1,7 @@
 // Readable effect rows, built only from game data:
 //   smt     StatusModifierType.atb: each modifier code = stat + increase/decrease/set + value type
 //   labels  the game's own wording for each code, mined from ability descriptions
-//           (tools/mine_effects.py): word, direction (上昇/低下…), unit (%/倍) and how
+//          : word, direction (上昇/低下…), unit (%/倍) and how
 //           the printed number relates to the stored one. Mined words are marked "?".
 import { createJsonLoader, useJson } from "@altterisk/game-hub/data";
 import { JP_EN, WEAPON_EN, tagEN } from "./labels";
@@ -53,7 +53,7 @@ export interface Sentence {
   evidence: string[];
   /** Fields the sentences did not use. */
   rest: RawRow;
-  /** The stat changes in the sentences, for the buff ranking (scripts/buffs.ts). */
+  /** The stat changes in the sentences, for the buff ranking. */
   facts: BuffFact[];
   /** Who each sentence's effects land on, where the describer knows it (index into text). */
   lineWho: ({ who: string; side: "ally" | "enemy" } | undefined)[];
@@ -938,7 +938,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     const lim = num("LimitValue");
     if (lim) parts.push(lim < 0 ? `down to −${limitFmt(-lim)}` : `up to ${limitFmt(lim)}`);
     if (lim > 0 && (growing || (kind === "ability" && KIND_TYPES.has(Number(r.AbilityType)) && PER_COUNT.has(Number(r.AbilityTypeDetail))))) rowMax = lim;
-    // Ability.atb bool columns, worded from their own header names (tools/data/column_names.json)
+    // Ability.atb bool columns, worded from their own header names
     if (num("GrowUpLimitOnly")) parts.push("only at max giantification (最大化)");
     if (num("Growup")) parts.push("activates on giantification (巨大化時発動)");
     if (num("InvalidEachGrowUpCorrection")) parts.push("no giantification scaling (変位補正無効)");
@@ -1222,7 +1222,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
       if (f === "ShotMissileID") fileBag(ally, "ally"); else fileBag("Enemy hit", "enemy", `with ${ally === "Self" ? "its" : "the target's"} attacks${dur}`);
       text.push(`${ally}: ${m}`);
     }
-    // EnchantEffect columns worded from their own header names (tools/data/column_names.json)
+    // EnchantEffect columns worded from their own header names
     const bq = num("BarrierQuantity");
     if (bq) text.push(`${ally}: barrier (バリア) blocks up to ${bq} damage${dur}`);
     if (num("DistributeDamage")) text.push(`${ally}: damage taken is split among all deployed castle girls (ダメージ分散)${dur}`);

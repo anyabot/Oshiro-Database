@@ -1,7 +1,7 @@
 // Japanese wording of the decoded effect sentences. effects.tsx writes English; this rewrites its output:
 // receivers ("Castle girls in range") by their grammar, the notes after an amount ("for 30s", "up to 100%")
 // by rules, and every other word from the phrase table. A sentence with any English left returns null so
-// the page shows it in English rather than half translated. Coverage: npm run ja.
+// the page shows it in English rather than half translated.
 import { CASTLE_EN, ENEMY_EN, REGION_EN, TRAIT_EN, WEAPON_EN } from "./labels";
 
 /** Proper nouns: the game's own Japanese, from the English tables. */
@@ -277,7 +277,7 @@ const RULES: [RegExp, string | ((...m: string[]) => string)][] = [
   [/^effects listed below$/, "効果は下記"],
   [/^No formation effect of its own \(its effects are the quest-only rows\)$/, "編成特技の効果なし (効果はクエスト限定の行)"],
   [/^Ki over time \(per second\)$/, "時間経過の気 (毎秒)"],
-  // the buff list's utility notes (scripts/buffs.ts)
+  // the buff list's utility notes
   [/^placed unit: /, "配置した城娘: "],
   [/^on [^()]* \(([^()]*)\)$/, "使用対象: $1"],
   [/^except by flying enemies$/, "飛行敵を除く"],
@@ -344,7 +344,7 @@ const RULES: [RegExp, string | ((...m: string[]) => string)][] = [
   [/^Each time attacked, /, "被攻撃毎に、"],
   [/^Each attack, /, "攻撃毎に、"],
   [/^Great Magic, /, "大魔法、"],
-  // buff ranking note for the 防御無視 attack property (scripts/buffs.ts defIgnoreFlagRow)
+  // buff ranking note for the 防御無視 attack property
   [/^attack ignores DEF entirely \(attack property\)/, "攻撃が敵の防御を無視 (攻撃属性)"],
   [/^On hit \(the enemy it attacks\), /, "攻撃した敵、"],
   [/^On hit, /, "攻撃時、"],

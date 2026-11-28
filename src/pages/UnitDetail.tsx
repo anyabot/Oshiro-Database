@@ -380,7 +380,7 @@ function ClassSection({ label, block, defs }: { label: string; block: ClassBlock
   );
 }
 
-/** Class.AttackType -> placement (as tools/export_units.py PLACEMENT). */
+/** Class.AttackType -> placement. */
 const PLACE_OF: Record<number, "melee" | "ranged" | "both"> = { 1: "melee", 100: "ranged", 1001: "both" };
 
 function num(row: RawRow | null, k: string): number {
@@ -653,7 +653,7 @@ export default function UnitDetail() {
   );
 }
 
-/** The card's art from the image repos (tools/make_art_buckets.py), each with its expression faces;
+/** The card's art from the image repos, each with its expression faces;
  *  renovations (改壱/改弐) list only the images that differ from the base card's. */
 function UnitImages({ u }: { u: Unit }) {
   const t = useT();

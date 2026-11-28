@@ -1,9 +1,9 @@
 // Voice actor (CV) filter, shared by the castle girl list and the reusable unit filters (src/unitFilters.tsx).
-// Names come from units.json `va` (VoiceActor.atb) and `va_en` (tools/data/va_names_en.json). Shared credits
+// Names come from units.json `va` (VoiceActor.atb) and `va_en`. Shared credits
 // (「花澤香菜＆佐藤聡美」) count for each of the voice actors in them.
-import { useMemo, useState } from "react";
-import { FilterRow, SearchBox } from "@altterisk/game-hub";
-import { useHubLabels, useLang, useT } from "./i18n";
+import { useMemo } from "react";
+import { ChipSearch, FilterRow, type ChipSearchOption } from "@altterisk/game-hub";
+import { useLang, useT } from "./i18n";
 import type { UnitIndexEntry } from "./types";
 
 const SPLIT_JA = /[＆&]/;
@@ -43,30 +43,21 @@ export function VaFilter({ units, selected, onToggle }: {
   onToggle: (jp: string) => void;
 }) {
   const t = useT();
-  const hub = useHubLabels();
   const ja = useLang() === "ja";
-  const [q, setQ] = useState("");
-  const all = useMemo(() => vaOptions(units), [units]);
-  if (!all.length) return null;
-  const term = q.trim().toLowerCase();
-  const shown = term
-    ? all.filter((o) => o.jp.toLowerCase().includes(term) || o.en.toLowerCase().includes(term))
-    : [...all.filter((o) => selected.includes(o.jp)), ...all.filter((o) => !selected.includes(o.jp)).slice(0, TOP)];
+  const options = useMemo<ChipSearchOption[]>(() => vaOptions(units).map((o) => {
+    const name = ja || !o.en ? o.jp : o.en;
+    const other = ja ? o.en : o.jp;
+    return {
+      value: o.jp,
+      label: other && other !== name ? <span title={other}>{name}</span> : name,
+      text: `${o.jp} ${o.en}`,
+      count: o.n,
+    };
+  }), [units, ja]);
+  if (!options.length) return null;
   return (
-    <FilterRow label={t("voiceActor")} className="va-filter">
-      <SearchBox value={q} onChange={setQ} placeholder={t("searchVa", { n: all.length })} clearLabel={hub.clearSearch} className="va-search" />
-      {shown.map((o) => {
-        const on = selected.includes(o.jp);
-        const name = ja || !o.en ? o.jp : o.en;
-        const other = ja ? o.en : o.jp;
-        return (
-          <label key={o.jp} className={`hub-chip${on ? " hub-chip--on" : ""}`} title={other && other !== name ? other : undefined}>
-            <input type="checkbox" className="hub-visually-hidden" checked={on} onChange={() => onToggle(o.jp)} />
-            {name} <span className="muted small">{o.n}</span>
-          </label>
-        );
-      })}
-      {term && !shown.length && <span className="muted small">{t("nothingMatches")}</span>}
+    <FilterRow label={t("voiceActor")}>
+      <ChipSearch options={options} selected={selected} onToggle={onToggle} placeholder={t("searchVa", { n: options.length })} limit={TOP} />
     </FilterRow>
   );
 }

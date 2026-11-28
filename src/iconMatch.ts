@@ -1,5 +1,5 @@
 // Screenshot unit-icon recognition for the Collection page: ported from the Taimanin site (after the
-// matcher on the Aigis site). Oshiro additions: hashes come from tools/icon_hashes.py, keyed by card id, and
+// matcher on the Aigis site). Oshiro additions: hashes keyed by card id, and
 // every match also carries `second`, the exact distance of the best other icon, for the accept rule
 // (isConfident).
 //

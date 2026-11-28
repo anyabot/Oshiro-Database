@@ -116,7 +116,7 @@ export function terrainTitle(meta: Meta | undefined, t: number | null): string |
   return `${jp} · Card.GrowUpID ${t}`;
 }
 
-/** public/data/home.json (tools/export_home.py): the game's home banners and each event's featured girls. */
+/** public/data/home.json: the game's home banners and each event's featured girls. */
 export interface HomeBanner {
   type: number;
   ext: number;

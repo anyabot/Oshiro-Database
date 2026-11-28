@@ -1,5 +1,5 @@
 // Castle girl stats at a level / renovation / giantification, as the game computes them (decoded from the exe;
-// growth.json comes from tools/export_growth.py):
+// growth.json):
 //   corrections  Card *Correction + RenovationType points (FUN_00589d40): 改 -> effective ★ = ★+1 (max 8),
 //                ★1-3 Low / ★4+ High points; 改壱 -> ★9, High points. Regeneration gets no renovation points.
 //   base         ((Max − Initial) × Lv / Class.MaxLevel + Initial) × correction / 100, integer (FUN_0058a430);
