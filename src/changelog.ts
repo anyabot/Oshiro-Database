@@ -36,6 +36,8 @@ export const RELEASES: Release[] = [
         "ワイド画面では全ページをサイドバーに表示 (アイコンだけに畳めます)。"),
       feature("Quick search (Ctrl+K or /) for castle girls, equipment, stages and pages, in English or Japanese.",
         "クイック検索 (Ctrl+K または /): 城娘・武器・ステージ・ページを英語でも日本語でも。"),
+      feature("Castle girls: the search box takes keywords, e.g. w:bow r>=6 t:summer buff:atk>=50 for ★6+ Bow summer castle girls that give 50+ ATK. Weapon, rarity, tag, terrain, region, renovation, cost, date added, voice actor and effects (who they reach, from skill or stratagem), with - to leave out and or / brackets to combine. \"Search syntax\" under the box lists every keyword, and quick search lists the matching castle girls in its popup.",
+        "城娘一覧の検索欄でキーワード検索ができるように。例: w:弓 r>=6 t:夏 buff:atk>=50 で攻撃50以上を与える★6以上の弓の夏城娘。武器・レア度・特性・城属性・地域・改築・コスト・追加日・声優・効果 (対象、特技・計略の別) に対応し、- で除外、or と括弧で組み合わせ。検索欄の下の「検索構文」に全キーワード、クイック検索でも一致する城娘を表示。"),
       feature("Hovering a link to a castle girl or a piece of equipment shows a small card with its main facts.",
         "城娘や武器へのリンクにマウスを乗せると、主な情報を小さなカードで表示。"),
       feature("Equipment is shown the way the game's equipment screen shows it: animated, held by the stand-in figure of its weapon type. Each weapon also lists the castle girl it comes with or gives a bonus to.",

@@ -1,15 +1,18 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  CheckboxGroup, EmptyState, FilterChip, FilterPanel, ListToolbar, LoadState, Pager, SearchBox, UnitGrid, UnitTile, routerLinks,
+  CheckboxGroup, EmptyState, FilterChip, FilterPanel, ListToolbar, LoadState, Pager, SearchBox, UnitGrid, UnitTile, compileQuery, routerLinks,
 } from "@altterisk/game-hub";
+import { useBuffData } from "../buffData";
+import { QueryHelp } from "../queryHelp";
+import { namesHidden, needsBuffs, unitQuerySpec } from "../unitQuery";
 import {
   TERRAINS, altName, categoryLabel, iconUrl, isMainWeapon, nameOf, rarityLabel, regionLabel,
   terrainParts, traitLabel, traitTitle, PLACEMENTS, placementTags, useAdded, useMeta, useUnits, weaponLabel,
 } from "../data";
 import type { UnitIndexEntry } from "../types";
 import { terrainOptionLabel, weaponOptionLabel } from "../filterIcons";
-import { useHubLabels, useT } from "../i18n";
+import { useHubLabels, useLang, useT } from "../i18n";
 import { VaFilter, vaMatches } from "../vaFilter";
 
 const PAGE = 60;
@@ -85,15 +88,24 @@ export default function UnitList() {
     };
   }, [units, meta]);
 
+  // the search box takes keywords (r>=6 w:bow t:夏 buff:atk>=20); effects load only once a term asks about them
+  const lang = useLang();
+  const spec = (buffs: Parameters<typeof unitQuerySpec>[1]["buffs"]) =>
+    unitQuerySpec(units ?? [], { meta, added: added?.units, buffs });
+  const wantBuffs = useMemo(() => needsBuffs(compileQuery(q, spec(null)).fields), [q, units, meta, lang]);
+  const { data: buffData, loading: buffsLoading } = useBuffData(wantBuffs);
+  const query = useMemo(() => compileQuery(q, spec(buffData)), [q, units, meta, added, buffData, lang]);
+
   const filtered = useMemo(() => {
     if (!units) return [] as UnitIndexEntry[];
-    const term = q.trim().toLowerCase();
+    // a plain-word search (a name or id) also finds the hidden entries, as does is:npc / is:twin
+    const reveal = (query.label !== "" && query.fields.size === 0) || namesHidden(q);
     const has = (list: string[], v: number | null | undefined) => v != null && list.includes(String(v));
     const out = units.filter((u) => {
       // NPC / token / twin entries stay hidden unless asked for or searched by name/id
       // transformed / twin entries are governed by their own toggle, not the NPC one
-      if (!term && !showNpc && u.npc && !u.dup_of && !u.transform_of) return false;
-      if (!term && !showDup && (u.dup_of || u.transform_of)) return false;
+      if (!reveal && !showNpc && u.npc && !u.dup_of && !u.transform_of) return false;
+      if (!reveal && !showDup && (u.dup_of || u.transform_of)) return false;
       if (rarityF.length && !has(rarityF, u.rarity)) return false;
       if (weaponF.length) {
         const other = weaponF.includes("other") && u.weapon != null && !isMainWeapon(u.weapon);
@@ -107,17 +119,13 @@ export default function UnitList() {
       if (kaiF.length && !has(kaiF, u.renovation)) return false;
       if (placeF.length && !placementTags(u).some((x) => placeF.includes(x))) return false;
       if (vaF.length && !vaMatches(u, vaF)) return false;
-      if (term) {
-        const hay = `${u.id} ${u.name} ${u.name_en || ""} ${u.ruby || ""} ${u.va || ""} ${u.va_en || ""}`.toLowerCase();
-        if (!hay.includes(term)) return false;
-      }
-      return true;
+      return query.test(u);
     });
     if (byId) return out;
     // newest date first, same date by higher ID; undated entries last, by higher ID
     const date = (u: UnitIndexEntry) => added?.units[String(u.id)] ?? "";
     return out.sort((a, b) => date(b).localeCompare(date(a)) || b.id - a.id);
-  }, [units, added, meta, q, showNpc, showDup, byId, rarityF, weaponF, regionF, traitF, categoryF, terrainF, kaiF, placeF, vaF]);
+  }, [units, added, meta, q, query, showNpc, showDup, byId, rarityF, weaponF, regionF, traitF, categoryF, terrainF, kaiF, placeF, vaF]);
 
   if (loading || error) return <div className="page"><LoadState loading={loading} error={error} labels={hub.load} /></div>;
 
@@ -130,7 +138,7 @@ export default function UnitList() {
   return (
     <div className="page">
       <ListToolbar
-        search={<SearchBox value={q} onChange={(v) => setParam("q", v || null)} placeholder={t("searchUnits")} clearLabel={hub.clearSearch} />}
+        search={<SearchBox value={q} onChange={(v) => setParam("q", v || null)} placeholder={t("searchUnitsQuery")} clearLabel={hub.clearSearch} />}
         count={t("nCastleGirls", { n: filtered.length.toLocaleString() })}
         labels={hub.toolbar}
         activeFilters={activeParams}
@@ -149,6 +157,7 @@ export default function UnitList() {
           </>
         )}
       />
+      <QueryHelp query={query} loading={wantBuffs && (buffsLoading || !buffData)} onPick={(v) => setParam("q", v)} />
 
       <FilterPanel open={showFilters} onToggle={() => setShowFilters(!showFilters)} activeCount={activeCount} phoneOnly={false} labels={hub.filters}>
         <CheckboxGroup title={t("rarity")} options={opts.rarity} selected={rarityF} onToggle={(v) => toggleCsv("rarity", rarityF, v)} />

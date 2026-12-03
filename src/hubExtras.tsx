@@ -1,6 +1,8 @@
 // Quick search entries and link hover cards for the hub shell (SiteShell search, EntityPreview).
-import { PreviewCard, type SearchEntry } from "@altterisk/game-hub";
-import { altName, iconUrl, loadData, nameOf, rarityLabel, regionLabel, terrainLabel, useUnits, weaponLabel } from "./data";
+import { PreviewCard, compileQuery, querySuggest as hubQuerySuggest, type SearchEntry } from "@altterisk/game-hub";
+import { altName, iconUrl, loadData, nameOf, rarityLabel, regionLabel, terrainLabel, useUnits, weaponLabel, type AddedData } from "./data";
+import { loadBuffData, type BuffData } from "./buffData";
+import { namesHidden, needsBuffs, unitQuerySpec } from "./unitQuery";
 import { useEffectDefs } from "./effects";
 import { WeaponFigure } from "./weaponFigure";
 import { castleTypeIcon } from "./filterIcons";
@@ -14,6 +16,7 @@ const units = () => loadData<UnitIndexEntry[]>("units");
 const meta = () => loadData<Meta>("meta");
 const weapons = () => loadData<WeaponData>("weapons");
 const t = (key: UiKey) => text(getLang(), key);
+const text_ = (key: UiKey, vars: Record<string, string | number>) => text(getLang(), key, vars);
 
 const listed = (u: UnitIndexEntry) => !u.npc && !u.dup_of && !u.transform_of;
 
@@ -40,6 +43,27 @@ export async function searchEntries(pages: [href: string, label: string][]): Pro
     out.push({ name: s.name, alt: [String(s.id)], kind: t("searchStage"), href: `/stages/${s.id}` });
   }
   return out;
+}
+
+const SUGGEST_UNITS = 30;
+
+/** A keyword query (w:bow r>=6): one entry that opens the castle girl list with it, then the girls it matches, newest
+ *  first. buffs.json loads only for an effect term; the search box shows "loading" until then. */
+export async function querySuggest(text: string): Promise<SearchEntry[]> {
+  if (!/[:=<>]/.test(text)) return [];
+  const [m, added] = await Promise.all([meta(), loadData<AddedData>("added")]);
+  const reveal = namesHidden(text);
+  const date = (u: UnitIndexEntry) => added.units[String(u.id)] ?? "";
+  return hubQuerySuggest(text, {
+    items: units,
+    compile: (q, all, buffs: BuffData | null) => compileQuery(q, unitQuerySpec(all, { meta: m, added: added.units, buffs })),
+    load: (probe) => (needsBuffs(probe.fields) ? loadBuffData() : Promise.resolve(null)),
+    include: (u) => reveal || listed(u),
+    sort: (a, b) => date(b).localeCompare(date(a)) || b.id - a.id,
+    limit: SUGGEST_UNITS,
+    list: (n, label) => ({ name: text_("searchAllUnits", { n: n.toLocaleString(), label }), kind: t("searchUnitList"), href: `/units?q=${encodeURIComponent(text)}` }),
+    entry: (u) => ({ name: nameOf(u), alt: [altName(u)].filter(Boolean), kind: t("searchUnit"), href: `/units/${u.id}`, icon: u.face ? iconUrl(u.face) : undefined }),
+  });
 }
 
 /** /units/3167 -> "u:3167", /equipment/4073 -> "w:4073"; everything else gets no card. */

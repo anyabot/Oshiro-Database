@@ -314,6 +314,7 @@ export const UI = {
 
   // castle girl list and filters
   searchUnits: { en: "Search id / name / reading", ja: "ID・名前・読みで検索" },
+  searchUnitsQuery: { en: "Name, or e.g. w:bow r>=6 buff:atk", ja: "名前、または w:弓 r>=6 buff:atk など" },
   nCastleGirls: { en: "{n} castle girls", ja: "城娘 {n}体" },
   newestFirst: { en: "Newest first", ja: "新しい順" },
   placement: { en: "Placement", ja: "配置" },
@@ -795,9 +796,11 @@ export const UI = {
   navGroupDatabase: { en: "Database", ja: "データベース" },
   navGroupTools: { en: "Tools", ja: "ツール" },
   navGroupSite: { en: "Site", ja: "サイト" },
-  searchPlaceholder: { en: "Search castle girls, equipment, stages…", ja: "城娘・武器・ステージを検索…" },
+  searchPlaceholder: { en: "Search castle girls, equipment, stages, or w:bow r>=6…", ja: "城娘・武器・ステージ、または w:弓 r>=6 などで検索…" },
   searchPage: { en: "Page", ja: "ページ" },
   searchUnit: { en: "Castle girl", ja: "城娘" },
+  searchUnitList: { en: "Castle girl list", ja: "城娘一覧" },
+  searchAllUnits: { en: "{n} castle girls: {label}", ja: "城娘 {n}人: {label}" },
   searchWeapon: { en: "Equipment", ja: "武器" },
   searchStage: { en: "Stage", ja: "ステージ" },
   previewRarity: { en: "Rarity", ja: "レア度" },

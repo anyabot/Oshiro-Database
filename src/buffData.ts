@@ -43,7 +43,10 @@ export const giantGrade = (d: BuffData | undefined, u: number, tier: number) => 
 
 const loader = createJsonLoader({ urls: (n) => [`${import.meta.env.BASE_URL}data/${n}.json`] });
 
-export const useBuffData = () => useJson<BuffData>(loader, "buffs");
+/** buffs.json; `load` false skips the fetch until something needs it. */
+export const useBuffData = (load = true) => useJson<BuffData>(loader, load ? "buffs" : null);
+/** The same file outside React (quick search); shares the hook's cache. */
+export const loadBuffData = () => loader.load<BuffData>("buffs");
 /** "a|<receiver>" / "e|<receiver>" -> who it reaches (src/reach.ts) */
 export const useReach = () => useJson<Record<string, ReachRule>>(loader, "reach");
 

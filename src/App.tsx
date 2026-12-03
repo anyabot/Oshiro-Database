@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { EntityPreview, SegmentedButtons, SiteShell, homeLink, routerLinks, type HubMenuGroup, type NavIconName } from "@altterisk/game-hub";
-import { loadPreview, previewKey, renderPreview, searchEntries } from "./hubExtras";
+import { loadPreview, previewKey, querySuggest, renderPreview, searchEntries } from "./hubExtras";
 import { LIST_META } from "./meta";
 import { usePageMeta } from "./usePageMeta";
 import { LANGS, hubLabels, setLang, useLang, useT, type Lang, type UiKey } from "./i18n";
@@ -57,7 +57,7 @@ export default function App() {
       nav={<>{NAV.map(([to, key]) => <NavLink key={to} to={to} end={to === "/"}>{t(key)}</NavLink>)}</>}
       menu={menuFor(pathname, t)}
       sidebar={{ labels: hub.sidebar }}
-      search={{ load: searchPages, navigate, labels: hub.search }}
+      search={{ load: searchPages, navigate, suggest: querySuggest, labels: hub.search }}
       renderLink={renderLink}
       actions={<LanguagePicker />}
       barLabels={hub.bar}
