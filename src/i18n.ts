@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { clauseJa, effectJaCached, hasEnglish, receiverJa } from "./effectsJa";
 import { createPersisted } from "@altterisk/game-hub/persist";
-import type { HubBarLabels, HubFooterLabels, ErrorBoundaryLabels, PagerLabels, LoadStateLabels, ListToolbarLabels, FilterPanelLabels } from "@altterisk/game-hub";
+import type { HubBarLabels, HubSidebarLabels, SiteSearchLabels, HubFooterLabels, ErrorBoundaryLabels, PagerLabels, LoadStateLabels, ListToolbarLabels, FilterPanelLabels } from "@altterisk/game-hub";
 
 export type Lang = "en" | "ja";
 
@@ -255,6 +255,8 @@ export const UI = {
   },
   searchWeapons: { en: "Search id / name", ja: "ID・名前で検索" },
   nWeapons: { en: "{n} weapons", ja: "武器 {n}種" },
+  weaponFrom: { en: "Comes with", ja: "入手元" },
+  weaponBonusFor: { en: "Bonus for", ja: "特効" },
   showGear: { en: "Initial gear / materials / placeholders", ja: "初期装備・素材・代替表示" },
   obtain: { en: "Source", ja: "入手" },
   srcGroupUnit: { en: "Dedicated (castle girl)", ja: "専用武器" },
@@ -784,6 +786,26 @@ export const UI = {
   homeLinkBuffs: { en: "Castle girls ranked by the buffs and debuffs they give", ja: "バフ・デバフで城娘をランキング" },
   homeLinkEquipment: { en: "Every weapon: stats, abilities and where it comes from", ja: "全武器の性能・特技・入手方法" },
   homeLinkStages: { en: "Enemies, deliberations and maps of every stage", ja: "全ステージの敵・審議・マップ" },
+  homeLinkTeam: { en: "Build a team and see its buffs and stats together", ja: "編成を組んでバフとステータスをまとめて確認" },
+  homeLinkCollection: { en: "Mark the castle girls you own and see what is missing", ja: "所持している城娘を記録して未所持を確認" },
+  homeLinkStory: { en: "Read the main story, events and bond stories", ja: "メインストーリー・イベント・絆ストーリーを読む" },
+  homeLinkLords: { en: "Lord outfits: stats, abilities and formation skills", ja: "殿の装束: ステータス・特技・編成特技" },
+  homeBrowse: { en: "Browse", ja: "コンテンツ" },
+  homeHeroLinks: { en: "Sections", ja: "コンテンツ" },
+  navGroupDatabase: { en: "Database", ja: "データベース" },
+  navGroupTools: { en: "Tools", ja: "ツール" },
+  navGroupSite: { en: "Site", ja: "サイト" },
+  searchPlaceholder: { en: "Search castle girls, equipment, stages…", ja: "城娘・武器・ステージを検索…" },
+  searchPage: { en: "Page", ja: "ページ" },
+  searchUnit: { en: "Castle girl", ja: "城娘" },
+  searchWeapon: { en: "Equipment", ja: "武器" },
+  searchStage: { en: "Stage", ja: "ステージ" },
+  previewRarity: { en: "Rarity", ja: "レア度" },
+  previewWeapon: { en: "Weapon", ja: "武器種" },
+  previewRegion: { en: "Region", ja: "地域" },
+  previewTerrain: { en: "Castle type", ja: "城属性" },
+  previewCost: { en: "Cost", ja: "コスト" },
+  previewType: { en: "Type", ja: "種類" },
 } satisfies Record<string, { en: string; ja: string }>;
 
 export type UiKey = keyof typeof UI;
@@ -816,7 +838,15 @@ export function hubLabels(lang: Lang) {
   const load: Partial<LoadStateLabels> | undefined = ja ? { loading: "読み込み中…", error: "データを読み込めませんでした。", retry: "再試行" } : undefined;
   const toolbar: Partial<ListToolbarLabels> | undefined = ja ? { clearFilters: "絞り込みを解除" } : undefined;
   const filters: Partial<FilterPanelLabels> | undefined = ja ? { filters: "絞り込み", show: "絞り込みを表示", hide: "絞り込みを隠す" } : undefined;
-  return { bar, footer, error, pager, load, toolbar, filters, skip: ja ? "本文へ移動" : undefined, clearSearch: ja ? "検索をクリア" : undefined };
+  const sidebar: Partial<HubSidebarLabels> | undefined = ja
+    ? { nav: "コンテンツ", collapse: "サイドバーを畳む", expand: "サイドバーを開く" } : undefined;
+  const search: Partial<SiteSearchLabels> = ja
+    ? { button: "検索", placeholder: text(lang, "searchPlaceholder"), recent: "最近の検索", empty: "見つかりません", loading: "読み込み中…", results: "検索結果" }
+    : { placeholder: text(lang, "searchPlaceholder") };
+  return {
+    bar, footer, error, pager, load, toolbar, filters, sidebar, search,
+    skip: ja ? "本文へ移動" : undefined, clearSearch: ja ? "検索をクリア" : undefined,
+  };
 }
 
 export const useHubLabels = () => hubLabels(useLang());

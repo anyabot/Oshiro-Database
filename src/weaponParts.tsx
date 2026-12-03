@@ -109,3 +109,43 @@ export function SourceLine({ s, units, stages, weapons }: {
     </>
   );
 }
+
+/** The castle girls a weapon belongs to: the ones it comes with, and the ones that get its bonus. A girl's
+ *  stand-in twin (same art, an NPC card) counts once. */
+export function weaponPeople(w: Weapon, units: Map<number, UnitIndexEntry>): { from: UnitIndexEntry[]; bonus: UnitIndexEntry[] } {
+  const pick = (ids: number[]) => {
+    const seen = new Set<number>();
+    const out: UnitIndexEntry[] = [];
+    for (const id of ids) {
+      const u = units.get(id);
+      if (!u) continue;
+      const key = u.face ?? u.id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(u);
+    }
+    // the playable card before its NPC twin
+    return out.map((u) => (u.npc ? ids.map((i) => units.get(i)).find((x) => x && !x.npc && (x.face ?? x.id) === (u.face ?? u.id)) ?? u : u));
+  };
+  return {
+    from: pick(w.sources.filter((s) => s.kind === "unit" && s.card != null).map((s) => s.card!)),
+    bonus: pick(w.special?.castles ?? []),
+  };
+}
+
+/** Small face + name chips for those castle girls (list tiles, hover cards). */
+export function PeopleChips({ label, people, iconUrl }: { label: string; people: UnitIndexEntry[]; iconUrl: (face: number) => string }) {
+  if (!people.length) return null;
+  return (
+    <span className="oshiro-people">
+      <span className="oshiro-people__label">{label}</span>
+      {people.slice(0, 3).map((u) => (
+        <span key={u.id} className="oshiro-people__chip">
+          {u.face ? <img src={iconUrl(u.face)} alt="" width={20} height={20} loading="lazy" /> : null}
+          <span>{nameOf(u)}</span>
+        </span>
+      ))}
+      {people.length > 3 && <span className="oshiro-people__more">+{people.length - 3}</span>}
+    </span>
+  );
+}

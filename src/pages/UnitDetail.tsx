@@ -15,7 +15,7 @@ import { usePageMeta } from "../usePageMeta";
 import { artUrl, useArt, useStoryIndex, type ArtData } from "../story";
 import { StatSimPanel } from "../statSimPanel";
 import { combinedLines, type Fact } from "../combine";
-import { describeRow, rowBases, stratagemContext, useEffectDefs, type EffectDefs, type RowContext, type RowKind, type Sentence } from "../effects";
+import { describeRow, rowBases, specialAttackAbility, stratagemContext, useEffectDefs, type EffectDefs, type RowContext, type RowKind, type Sentence } from "../effects";
 import { groupRows, type Line } from "../group";
 import type {
   Ability, ClassBlock, FieldLink, Form, PossessionSource, RawRow, SpecialAbility, SpecialAttack, Stratagem, UnitDetail as Unit, UnitIndexEntry,
@@ -262,7 +262,7 @@ function SpecialAttackBlock({ sa, defs, from, label }: { sa: SpecialAttack; defs
       </div>
       <Text>{sa.ability?.description}</Text>
       {sa.raw && <EffectList title="SpecialAttack row" rows={[sa.raw]} kind="special_attack" defs={defs} />}
-      {sa.ability?.effects && <EffectList title="effect rows" rows={sa.ability.effects} kind="ability" defs={defs} />}
+      {sa.ability?.effects && <EffectList title="effect rows" rows={specialAttackAbility(sa.raw, sa.ability)!.effects!} kind="ability" defs={defs} />}
     </div>
   );
 }

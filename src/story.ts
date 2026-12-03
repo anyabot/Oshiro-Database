@@ -40,6 +40,7 @@ export interface SceneArt {
   face: Record<string, [string, number, number, number, number]>;
 }
 export const loadSceneArt = () => loader.load<SceneArt>("scene");
+export const useSceneArt = () => useJson<SceneArt>(loader, "scene");
 
 /** A card's image n, following a renovation back to its base card when that image is unchanged. */
 export function cardImage(art: ArtData, card: number, n: string): { card: number; w: number; h: number } | null {
@@ -52,6 +53,8 @@ export function cardImage(art: ArtData, card: number, n: string): { card: number
 
 export const artUrl = (art: ArtData, card: number, file: string) => {
   const c = art.cards[String(card)];
+  // bucket -1: art not in an image repo yet, served from the site's own art/ folder
+  if (c && c[0] === -1) return `${import.meta.env.BASE_URL}art/${file}.webp`;
   return c ? `${art.base.replace("{bucket}", String(c[0]))}${file}.webp` : null;
 };
 

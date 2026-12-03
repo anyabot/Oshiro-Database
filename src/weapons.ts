@@ -50,6 +50,23 @@ export const STAT_KEYS: StatKey[] = ["hp", "atk", "def", "regen", "range", "spee
 
 const loader = createJsonLoader({ urls: (n) => [`${import.meta.env.BASE_URL}data/${n}.json`] });
 export const useWeapons = () => useJson<WeaponData>(loader, "weapons");
+/** A stand motion: its length in ticks (60 a second) and [tick, frame] keys. */
+export type Motion = [length: number, keys: [tick: number, frame: number][]];
+
+/** How the game's equipment screen draws each weapon: the grey stand-in figure per weapon type (`view`), the frame
+ *  strips of each figure (`holder`) and weapon sprite (`anim`: [x, y, w, h, anchor x, anchor y] per frame), the
+ *  weapons drawn behind the figure (`behind`), each weapon's stand motion where it is not 101 (`motion`), the
+ *  motions' timings (`motions`) and the figure's (`figure`). */
+export interface WeaponDots {
+  view: Record<string, number>;
+  holder: Record<string, [number, number, number, number, number, number][]>;
+  anim: Record<string, [number, number, number, number, number, number][]>;
+  behind: number[];
+  motion: Record<string, number>;
+  motions: Record<string, Motion>;
+  figure: Motion | null;
+}
+export const useWeaponDots = () => useJson<WeaponDots>(loader, "weapon_dot");
 
 /** Source kinds grouped for the filter. */
 export const SOURCE_GROUPS: { value: string; kinds: string[] }[] = [

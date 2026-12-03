@@ -5,7 +5,7 @@
 //           the printed number relates to the stored one. Mined words are marked "?".
 import { createJsonLoader, useJson } from "@altterisk/game-hub/data";
 import { JP_EN, WEAPON_EN, tagEN } from "./labels";
-import type { FieldLink, RawRow } from "./types";
+import type { Ability, FieldLink, RawRow } from "./types";
 
 export interface MinedLabel {
   jp: string; n: number; of: number; ex: string[];
@@ -1336,4 +1336,15 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
         ` ×${n}${mid}, ${Number(n) >= 1 ? "+" : "−"}${fmt(Math.abs(Number(n) - 1))} more `));
     return { text: grown, evidence, rest, facts, lineWho };
   }
+}
+
+/**
+ * A special attack's ability with its duration on each row. The SpecialAttack row's ActivateAbilityDuration
+ * (アビリティ発動時間, ms) is how long its ability lasts: its rows carry no duration of their own, and in 30 of the
+ * 31 special attacks that set it, the description's N秒間 is that value (the other has no description).
+ */
+export function specialAttackAbility(raw: RawRow | undefined, a: Ability | undefined): Ability | undefined {
+  const ms = Number(raw?.ActivateAbilityDuration ?? 0);
+  if (!a?.effects || !ms) return a;
+  return { ...a, effects: a.effects.map((r) => (r.DurationInMillis || r.EffectDuration ? r : { ...r, DurationInMillis: ms })) };
 }

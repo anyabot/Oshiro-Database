@@ -1,12 +1,17 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { EntityTile, LoadState, UnitGrid, UnitTile, routerLinks } from "@altterisk/game-hub";
+import {
+  EntityTile, HomeHero, LoadState, SectionHead, SectionTiles, UnitGrid, UnitTile, routerLinks, type SectionTile,
+} from "@altterisk/game-hub";
 import {
   altName, bannerUrl, iconUrl, nameOf, rarityLabel, useAdded, useHome, useMeta, useUnits, weaponLabel,
   type HomeBanner,
 } from "../data";
-import { useEvents } from "../stages";
-import { useWeapons, weaponDotUrl, weaponIconUrl } from "../weapons";
+import { mapImage, useEvents, useStages } from "../stages";
+import { useSceneArt } from "../story";
+import { FALLBACK_ART, HOME_STILLS, stillSrc } from "../homeArt";
+import { useWeapons, weaponIconUrl } from "../weapons";
+import { WeaponFigure } from "../weaponFigure";
 import { weaponTypeName } from "../weaponParts";
 import { useHubLabels, useT, type UiKey } from "../i18n";
 
@@ -14,6 +19,19 @@ const renderLink = routerLinks(Link, "to");
 
 /** Days back from the newest addition that still count as new. */
 const NEW_WINDOW_DAYS = 14;
+
+/** The hero's quick links and the Browse cards, in order: [path, name, description, picture]. */
+type Pic = Exclude<keyof typeof HOME_STILLS, "hero">;
+const SECTIONS: [string, UiKey, UiKey, Pic][] = [
+  ["/units", "navUnits", "homeLinkUnits", "units"],
+  ["/equipment", "navEquipment", "homeLinkEquipment", "equipment"],
+  ["/stages", "navStages", "homeLinkStages", "stages"],
+  ["/buffs", "navBuffs", "homeLinkBuffs", "buffs"],
+  ["/team", "navTeam", "homeLinkTeam", "team"],
+  ["/story", "navStory", "homeLinkStory", "story"],
+  ["/lord", "navLords", "homeLinkLords", "lord"],
+  ["/collection", "navCollection", "homeLinkCollection", "collection"],
+];
 
 const BANNER_KIND: Record<string, UiKey> = {
   summon: "bannerSummon", event: "bannerEvent", shop: "bannerShop", fixed: "bannerFixed", etc: "bannerEtc", arena: "bannerArena",
@@ -48,6 +66,8 @@ export default function Home() {
   const { data: units } = useUnits();
   const { data: meta } = useMeta();
   const { data: weapons } = useWeapons();
+  const { data: stages } = useStages();
+  const { data: scene } = useSceneArt();
   const now = Date.now();
 
   const unitById = useMemo(() => new Map((units || []).map((u) => [u.id, u])), [units]);
@@ -80,28 +100,44 @@ export default function Home() {
     return groupByDate(list.filter((x) => x.d >= from).sort((a, b) => b.d.localeCompare(a.d) || a.w.id - b.w.id));
   }, [added, weapons]);
 
+  /** Each event's first stage map: the event's own key art on the site. */
+  const eventMap = useMemo(() => {
+    const m = new Map<number, number>();
+    if (!events || !stages) return m;
+    for (const s of stages) {
+      const e = s.event == null ? undefined : events[s.event];
+      if (e && s.map && !m.has(e.id)) m.set(e.id, s.map);
+    }
+    return m;
+  }, [events, stages]);
+
   const left = (ms: number) => {
     const h = Math.floor(ms / 3_600_000);
     return h >= 24 ? t("daysHours", { d: Math.floor(h / 24), h: h % 24 }) : t("hoursMins", { h, m: Math.floor((ms % 3_600_000) / 60_000) });
   };
 
+  const picture = (p: Pic): SectionTile["art"] => ({ src: stillSrc(scene, HOME_STILLS[p]) });
+
   if (!home) return <div className="page"><LoadState loading={loading} error={error} labels={hub.load} /></div>;
   return (
     <div className="page home">
-      <header className="home-hero">
-        <h1>{t("homeTitle")}</h1>
-        <p className="muted">{t("homeSubtitle")}</p>
-      </header>
+      <HomeHero
+        scene={{ src: stillSrc(scene, HOME_STILLS.hero), pos: "center 20%" }}
+        eyebrow="Shiro Project:RE"
+        title={t("homeTitle")}
+        sub={t("homeSubtitle")}
+        links={SECTIONS.slice(0, 7).map(([href, key]) => ({ href, label: t(key) }))}
+        linksLabel={t("homeHeroLinks")}
+        renderLink={renderLink}
+      />
 
       <section className="home-section">
-        <div className="home-section__head">
-          <h2>{t("homeEvents")}</h2>
-          <Link to="/stages" className="small">{t("allStages")}</Link>
-        </div>
+        <SectionHead title={t("homeEvents")} more={{ href: "/stages", label: t("allStages") }} renderLink={renderLink} />
         {!events ? null : running.length === 0 ? <p className="muted">{t("noEvents")}</p> : (
           <div className="home-events">
             {running.map((e) => (
-              <article key={e.id} className="home-event">
+              <article key={e.id} className="hub-art-card home-event">
+                <img className="hub-art-card__art" src={eventMap.has(e.id) ? mapImage(eventMap.get(e.id)!) : FALLBACK_ART} alt="" loading="lazy" />
                 <Link to={`/stages?q=${encodeURIComponent(e.title)}`} className="home-event__title">{e.title}</Link>
                 <div className="muted small">
                   {short(e.start)} – {short(e.end)} JST · <span className="home-event__left">{t("endsIn", { t: left(jst(e.end) - now) })}</span>
@@ -130,10 +166,7 @@ export default function Home() {
 
       {banners.length > 0 && (
         <section className="home-section">
-          <div className="home-section__head">
-            <h2>{t("homeBanners")}</h2>
-            <span className="muted small">{t("homeBannersHint")}</span>
-          </div>
+          <SectionHead title={t("homeBanners")} note={t("homeBannersHint")} />
           <div className="home-banners">
             {banners.map(({ b, label }, i) => <Banner key={`${b.type}-${i}`} b={b} label={label} kind={t(BANNER_KIND[b.kind] ?? "bannerEtc")} />)}
           </div>
@@ -141,10 +174,7 @@ export default function Home() {
       )}
 
       <section className="home-section">
-        <div className="home-section__head">
-          <h2>{t("homeNewUnits")}</h2>
-          <Link to="/units" className="small">{t("allUnits")}</Link>
-        </div>
+        <SectionHead title={t("homeNewUnits")} more={{ href: "/units", label: t("allUnits") }} renderLink={renderLink} />
         <p className="muted small home-hint">{t("homeNewUnitsHint")}</p>
         {newUnits.map(([d, list]) => (
           <div key={d} className="home-group">
@@ -168,10 +198,7 @@ export default function Home() {
       </section>
 
       <section className="home-section">
-        <div className="home-section__head">
-          <h2>{t("homeNewEquip")}</h2>
-          <Link to="/equipment" className="small">{t("allEquipment")}</Link>
-        </div>
+        <SectionHead title={t("homeNewEquip")} more={{ href: "/equipment", label: t("allEquipment") }} renderLink={renderLink} />
         <p className="muted small home-hint">{t("homeNewEquipHint")}</p>
         {newWeapons.map(([d, list]) => (
           <div key={d} className="home-group">
@@ -185,7 +212,7 @@ export default function Home() {
                   className="weapon-tile"
                   icon={(
                     <span className="weapon-tile__art">
-                      {w.dot ? <img className="weapon-dot" src={weaponDotUrl(w.dot)} alt="" loading="lazy" /> : <img src={weaponIconUrl(w.type)} alt="" loading="lazy" />}
+                      <WeaponFigure id={w.id} dot={w.dot} type={w.type} />
                       <img className="weapon-tile__type" src={weaponIconUrl(w.type)} alt="" width={20} height={20} loading="lazy" />
                     </span>
                   )}
@@ -199,15 +226,9 @@ export default function Home() {
       </section>
 
       <section className="home-section">
-        <div className="home-links">
-          {([["/units", "navUnits", "homeLinkUnits"], ["/equipment", "navEquipment", "homeLinkEquipment"],
-            ["/stages", "navStages", "homeLinkStages"], ["/buffs", "navBuffs", "homeLinkBuffs"]] as [string, UiKey, UiKey][]).map(([to, label, desc]) => (
-            <Link key={to} to={to} className="home-link">
-              <strong>{t(label)}</strong>
-              <span className="muted small">{t(desc)}</span>
-            </Link>
-          ))}
-        </div>
+        <SectionHead title={t("homeBrowse")} />
+        <SectionTiles renderLink={renderLink}
+          items={SECTIONS.map(([href, key, desc, pic]) => ({ href, title: t(key), desc: t(desc), art: picture(pic) }))} />
       </section>
     </div>
   );

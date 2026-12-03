@@ -246,6 +246,24 @@ span.chg-innate, span.chg-singi { border-left: 0; padding-left: 0; }
 .weapon-effects .fx-plain { margin: 4px 0 0; }
 /* weapon pixel art: keep the pixels sharp, fit the box */
 .weapon-dot { image-rendering: pixelated; object-fit: contain; }
+/* castle girls a weapon comes with or boosts (weaponParts PeopleChips) */
+.oshiro-people { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; font-size: 12px; }
+.oshiro-people__label { color: var(--hub-text-subtle); }
+.oshiro-people__chip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px 6px 1px 1px;
+  border: 1px solid var(--hub-border); border-radius: var(--hub-radius-sm); background: var(--hub-surface-raised); color: var(--hub-text);
+}
+.oshiro-people__chip img { width: 20px; height: 20px; border-radius: 4px; object-fit: contain; flex: none; }
+.oshiro-people__chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oshiro-people__more { color: var(--hub-text-muted); }
+.oshiro-preview-type { display: inline-flex; align-items: center; gap: 4px; }
+.oshiro-preview-type img { flex: none; }
+.oshiro-preview-bonus, .oshiro-preview-stats { color: var(--hub-text); font-weight: 600; }
+.oshiro-preview-stats { font-size: 13px; }
+/* a weapon held by the game's stand-in figure (src/weaponFigure.tsx) */
+.oshiro-wfig { position: relative; display: inline-block; flex: none; overflow: hidden; }
+.oshiro-wfig > span { position: absolute; background-repeat: no-repeat; image-rendering: pixelated; }
+.oshiro-wfig > img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .weapon-tile { align-items: flex-start; }
 .weapon-tile .hub-tile__icon img.weapon-dot { width: 64px; height: 64px; border-radius: 0; object-fit: contain; }
 .weapon-tile__art { position: relative; display: inline-flex; width: 64px; height: 64px; align-items: center; justify-content: center;
@@ -289,20 +307,13 @@ span.chg-innate, span.chg-singi { border-left: 0; padding-left: 0; }
 
 /* home */
 .home { gap: 20px; }
-.home-hero h1 { margin: 0 0 4px; font-size: 26px; }
-.home-hero p { margin: 0; }
 .home-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.home-section__head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.home-section__head h2 { margin: 0; font-size: 18px; }
-.home-section__head a { margin-left: auto; }
 .home-hint { margin: 0; }
 .home-group h3 { margin: 4px 0 6px; font-size: 13px; font-weight: 600; color: var(--hub-text-muted); }
 
-.home-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
-.home-event {
-  display: flex; flex-direction: column; gap: 6px; min-width: 0;
-  padding: 10px 12px; border: 1px solid var(--hub-border); border-radius: var(--hub-radius-sm); background: var(--hub-surface);
-}
+.home-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+/* each event is a .hub-art-card over its first stage map */
+.home-event { gap: 6px; min-width: 0; }
 .home-event__title { font-weight: 600; overflow-wrap: anywhere; }
 .home-event__left { color: var(--hub-text); font-weight: 600; }
 .home-event__units { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -322,13 +333,6 @@ span.chg-innate, span.chg-singi { border-left: 0; padding-left: 0; }
 .home-banner img { width: 100%; height: auto; display: block; border-radius: var(--hub-radius-sm); }
 .home-banner figcaption { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
-.home-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-.home-link {
-  display: flex; flex-direction: column; gap: 2px; padding: 10px 12px;
-  border: 1px solid var(--hub-border); border-radius: var(--hub-radius-sm); background: var(--hub-surface);
-  color: inherit; text-decoration: none;
-}
-.home-link:hover { border-color: var(--hub-border-strong); }
 @media (max-width: 640px) {
   .home-events, .home-banners { grid-template-columns: minmax(0, 1fr); }
 }

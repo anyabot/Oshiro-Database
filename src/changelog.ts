@@ -22,6 +22,29 @@ const feature = (en: string, ja: string): ChangeEntry => ({ kind: "feature", tex
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-03",
+    title: { en: "Christmas castle girls, the Aigis warriors and a new home page", ja: "聖夜の城娘・アイギス戦士と新しいホーム" },
+    entries: [
+      unit("[Christmas] Neuschwanstein Castle", "[聖夜]ノイシュヴァンシュタイン城"),
+      unit("[Christmas] Château d'Ussé", "[聖夜]ユッセ城"),
+      unit("Imlau, Singer of Life", "生命を謳う者 イムラウ"),
+      unit("[Frost Drake Girl] Furis", "【フロストドレイク娘】フリス"),
+      unit("R'lyeh, Stone City", "石造都市ルルイエ"),
+      feature("New home page with story art, current events over their stage maps, and a picture card for every section.",
+        "ストーリーの絵を使った新しいホーム。開催中のイベントはステージマップ付き、各コンテンツは画像カードに。"),
+      feature("On wide screens, every page is in a sidebar that can be folded to icons.",
+        "ワイド画面では全ページをサイドバーに表示 (アイコンだけに畳めます)。"),
+      feature("Quick search (Ctrl+K or /) for castle girls, equipment, stages and pages, in English or Japanese.",
+        "クイック検索 (Ctrl+K または /): 城娘・武器・ステージ・ページを英語でも日本語でも。"),
+      feature("Hovering a link to a castle girl or a piece of equipment shows a small card with its main facts.",
+        "城娘や武器へのリンクにマウスを乗せると、主な情報を小さなカードで表示。"),
+      feature("Equipment is shown the way the game's equipment screen shows it: animated, held by the stand-in figure of its weapon type. Each weapon also lists the castle girl it comes with or gives a bonus to.",
+        "武器はゲームの装備画面と同じく、武器種ごとの確認用キャラが持ったアニメーションで表示。入手元の城娘や特効対象の城娘も表示。"),
+      feature("Castle girl hover cards show the weapon and castle-type icons.",
+        "城娘のホバーカードに武器種と城属性のアイコンを表示。"),
+    ],
+  },
+  {
     date: "2026-11-29",
     title: { en: "Phone menu and castle girl list", ja: "スマホメニューと城娘一覧" },
     entries: [

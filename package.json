@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "vite --mode local",
     "typecheck": "tsc --noEmit",
     "hub:update": "npm install --no-save github:Altterisk/game-hub#main",
     "lint:design": "node node_modules/@altterisk/game-hub/scripts/check-design.mjs",
@@ -14,8 +15,12 @@
   },
   "hubDesign": {
     "prefix": "oshiro",
-    "css": ["src"],
-    "src": ["src"]
+    "css": [
+      "src"
+    ],
+    "src": [
+      "src"
+    ]
   },
   "dependencies": {
     "@altterisk/game-hub": "github:Altterisk/game-hub#main",

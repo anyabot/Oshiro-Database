@@ -2,10 +2,10 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckboxGroup, EmptyState, EntityTile, FilterChip, FilterPanel, ListToolbar, LoadState, Pager, SearchBox, UnitGrid, routerLinks } from "@altterisk/game-hub";
 import { useHubLabels, useT, type UiKey } from "../i18n";
-import { SOURCE_GROUPS, sourceGroups, useWeapons, weaponDotUrl, weaponIconUrl } from "../weapons";
-import { useEffectDefs } from "../effects";
-import { altName, nameOf } from "../data";
-import { useEffectSummary, useStatText, weaponTypeName } from "../weaponParts";
+import { SOURCE_GROUPS, sourceGroups, useWeapons, weaponIconUrl } from "../weapons";
+import { altName, iconUrl, nameOf, useUnits } from "../data";
+import { PeopleChips, weaponPeople, weaponTypeName } from "../weaponParts";
+import { WeaponFigure } from "../weaponFigure";
 
 const PAGE = 60;
 const renderLink = routerLinks(Link, "to");
@@ -21,9 +21,8 @@ export default function Equipment() {
   const [open, setOpen] = useState(true);
   const t = useT();
   const hub = useHubLabels();
-  const statText = useStatText();
-  const { data: defs } = useEffectDefs();
-  const effects = useEffectSummary(defs);
+  const { data: unitList } = useUnits();
+  const units = useMemo(() => new Map((unitList ?? []).map((u) => [u.id, u])), [unitList]);
 
   const q = params.get("q") || "";
   const gear = params.get("gear") === "1";
@@ -58,7 +57,8 @@ export default function Equipment() {
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
     const out = (data?.weapons ?? []).filter((w) => {
-      if (!gear && w.kind !== 0 && !term) return false;
+      // fixed gear stays hidden unless asked for, by the toggle or by the "dedicated" source filter
+      if (!gear && w.kind !== 0 && !term && !(srcF.includes("unit") && w.sources.some((s) => s.kind === "unit"))) return false;
       if (typeF.length && !typeF.includes(String(w.type)) && !(typeF.includes("other") && w.type > 24)) return false;
       if (rarityF.length && !rarityF.includes(String(w.rarity))) return false;
       if (srcF.length && !sourceGroups(w).some((g) => srcF.includes(g))) return false;
@@ -105,7 +105,7 @@ export default function Equipment() {
             className="weapon-tile"
             icon={(
               <span className="weapon-tile__art">
-                {w.dot ? <img className="weapon-dot" src={weaponDotUrl(w.dot)} alt="" loading="lazy" /> : <img src={weaponIconUrl(w.type)} alt="" loading="lazy" />}
+                <WeaponFigure id={w.id} dot={w.dot} type={w.type} />
                 <img className="weapon-tile__type" src={weaponIconUrl(w.type)} alt="" width={20} height={20} loading="lazy" />
               </span>
             )}
@@ -114,16 +114,21 @@ export default function Equipment() {
               <>
                 {altName(w) && <span className="weapon-tile__line">{altName(w)}</span>}
                 <span className="weapon-tile__line">{[`#${w.id}`, `★${w.rarity}`, weaponTypeName(data, w.type)].join(" · ")}</span>
-                {statText(w.stats).length > 0 && <span className="weapon-tile__line weapon-tile__stats">{statText(w.stats).join(" · ")}</span>}
-                {effects(w.ability).map((e, i) => <span key={i} className="weapon-tile__line weapon-tile__fx">{e}</span>)}
               </>
             )}
-            badges={(
-              <>
-                {sourceGroups(w).map((g) => <span key={g} className={`hub-badge${g === "none" ? "" : " hub-badge--accent"}`}>{t(GROUP_LABEL[g])}</span>)}
-                {w.special && <span className="hub-badge">{t("weaponSpecial")}</span>}
-              </>
-            )}
+            badges={(() => {
+              const p = weaponPeople(w, units);
+              return (
+                <>
+                  {sourceGroups(w).filter((g) => !(g === "unit" && p.from.length)).map((g) => (
+                    <span key={g} className={`hub-badge${g === "none" ? "" : " hub-badge--accent"}`}>{t(GROUP_LABEL[g])}</span>
+                  ))}
+                  <PeopleChips label={t("weaponFrom")} people={p.from} iconUrl={iconUrl} />
+                  <PeopleChips label={t("weaponBonusFor")} people={p.bonus} iconUrl={iconUrl} />
+                  {w.special && !p.bonus.length && <span className="hub-badge">{t("weaponSpecial")}</span>}
+                </>
+              );
+            })()}
           />
         ))}
       </UnitGrid>

@@ -4,7 +4,7 @@ import {
   CheckboxGroup, EmptyState, FilterChip, FilterPanel, ListToolbar, LoadState, Pager, SearchBox, UnitGrid, UnitTile, routerLinks,
 } from "@altterisk/game-hub";
 import {
-  TERRAINS, altName, categoryLabel, iconUrl, isMainWeapon, nameOf, rarityLabel, regionLabel, terrainLabel,
+  TERRAINS, altName, categoryLabel, iconUrl, isMainWeapon, nameOf, rarityLabel, regionLabel,
   terrainParts, traitLabel, traitTitle, PLACEMENTS, placementTags, useAdded, useMeta, useUnits, weaponLabel,
 } from "../data";
 import type { UnitIndexEntry } from "../types";
@@ -184,7 +184,8 @@ export default function UnitList() {
             art={u.face ? <img src={iconUrl(u.face)} alt="" width={56} height={56} loading="lazy" /> : <span className="icon-missing small-icon" />}
             title={nameOf(u) || t("unnamed")}
             id={`#${u.id}`}
-            subtitle={`${altName(u) ? `${altName(u)} · ` : ""}${rarityLabel(meta, u.rarity)} · ${weaponLabel(meta, u.weapon)}${u.terrain ? ` · ${terrainLabel(meta, u.terrain)}` : ""}${u.region ? ` · ${regionLabel(meta, u.region)}` : ""}`}
+            /* castle type, region and cost are in the link's hover card */
+            subtitle={`${altName(u) ? `${altName(u)} · ` : ""}${rarityLabel(meta, u.rarity)} · ${weaponLabel(meta, u.weapon)}`}
             badges={(u.traits?.length || u.dup_of || u.transform_of || u.npc || u.renovation === 2) ? (
               <>
                 {u.renovation === 2 && <span className="hub-badge hub-badge--accent" title={t("kaiNiTitle")}>{t("kaiNiBadge")}</span>}

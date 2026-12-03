@@ -23,6 +23,8 @@ export const tierName = (t: number) => (ja() ? ["未改築", "改壱", "改弐"]
 
 const loader = createJsonLoader({ urls: (name) => [`${BASE}data/${name}.json`] });
 
+/** One data file outside React (quick search, hover cards); shares the hooks' cache. */
+export const loadData = <T,>(name: string) => loader.load<T>(name);
 export const useUnits = () => useJson<UnitIndexEntry[]>(loader, "units");
 export const useMeta = () => useJson<Meta>(loader, "meta");
 export const useUnit = (id: number | null) => useJson<UnitDetail>(loader, id == null ? null : `unit/${id}`);
