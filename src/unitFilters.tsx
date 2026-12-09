@@ -86,17 +86,25 @@ export function useUnitFilters(units: UnitIndexEntry[] | undefined, meta: Meta |
   }, [key, meta]);
 
   const activeCount = KEYS.reduce((n, k) => n + sel[k].length, 0);
+  const moreActive = activeCount - sel.rarity.length - sel.weapon.length;
   const panel = (
-    <FilterPanel open={open || activeCount > 0} onToggle={() => setOpen(!open)} activeCount={activeCount} phoneOnly={false} labels={hub.filters}>
+    <FilterPanel open={open || activeCount > 0} onToggle={() => setOpen(!open)} activeCount={activeCount} phoneOnly={false} labels={hub.filters} more={{
+      summary: [t("terrain"), t("region"), t("category"), t("placement"), t("renovation"), t("trait"), t("voiceActor")].join(", "),
+      active: moreActive,
+      content: (
+        <>
+          <CheckboxGroup title={t("terrain")} options={opts.terrain} selected={sel.terrain} onToggle={(v) => toggle("terrain", v)} />
+          <CheckboxGroup title={t("region")} options={opts.region} selected={sel.region} onToggle={(v) => toggle("region", v)} />
+          <CheckboxGroup title={t("category")} options={opts.cat} selected={sel.cat} onToggle={(v) => toggle("cat", v)} />
+          <CheckboxGroup title={t("placement")} options={PLACEMENTS.map((p) => ({ value: p, label: t(`place_${p}`) }))} selected={sel.place} onToggle={(v) => toggle("place", v)} />
+          <CheckboxGroup title={t("renovation")} options={renovationOpts} selected={sel.kai} onToggle={(v) => toggle("kai", v)} />
+          <CheckboxGroup title={t("trait")} options={opts.trait} selected={sel.trait} onToggle={(v) => toggle("trait", v)} />
+          <VaFilter units={units} selected={sel.va} onToggle={(v) => toggle("va", v)} />
+        </>
+      ),
+    }}>
       <CheckboxGroup title={t("rarity")} options={opts.rarity} selected={sel.rarity} onToggle={(v) => toggle("rarity", v)} />
       <CheckboxGroup title={t("weapon")} options={opts.weapon} selected={sel.weapon} onToggle={(v) => toggle("weapon", v)} />
-      <CheckboxGroup title={t("terrain")} options={opts.terrain} selected={sel.terrain} onToggle={(v) => toggle("terrain", v)} />
-      <CheckboxGroup title={t("region")} options={opts.region} selected={sel.region} onToggle={(v) => toggle("region", v)} />
-      <CheckboxGroup title={t("category")} options={opts.cat} selected={sel.cat} onToggle={(v) => toggle("cat", v)} />
-      <CheckboxGroup title={t("placement")} options={PLACEMENTS.map((p) => ({ value: p, label: t(`place_${p}`) }))} selected={sel.place} onToggle={(v) => toggle("place", v)} />
-      <CheckboxGroup title={t("renovation")} options={renovationOpts} selected={sel.kai} onToggle={(v) => toggle("kai", v)} />
-      <CheckboxGroup title={t("trait")} options={opts.trait} selected={sel.trait} onToggle={(v) => toggle("trait", v)} />
-      <VaFilter units={units} selected={sel.va} onToggle={(v) => toggle("va", v)} />
       {activeCount > 0 && <button className="hub-btn" onClick={clear}>{t("clearUnitFilters")}</button>}
     </FilterPanel>
   );

@@ -13,7 +13,8 @@ import { FALLBACK_ART, HOME_STILLS, stillSrc } from "../homeArt";
 import { useWeapons, weaponIconUrl } from "../weapons";
 import { WeaponFigure } from "../weaponFigure";
 import { weaponTypeName } from "../weaponParts";
-import { useHubLabels, useT, type UiKey } from "../i18n";
+import { useHubLabels, useLang, useT, type UiKey } from "../i18n";
+import { TimeLeft } from "@altterisk/game-hub/time";
 
 const renderLink = routerLinks(Link, "to");
 
@@ -69,6 +70,7 @@ export default function Home() {
   const { data: stages } = useStages();
   const { data: scene } = useSceneArt();
   const now = Date.now();
+  const timeUnits = useLang() === "ja" ? { d: "日", h: "時間", m: "分" } : undefined;
 
   const unitById = useMemo(() => new Map((units || []).map((u) => [u.id, u])), [units]);
 
@@ -111,10 +113,6 @@ export default function Home() {
     return m;
   }, [events, stages]);
 
-  const left = (ms: number) => {
-    const h = Math.floor(ms / 3_600_000);
-    return h >= 24 ? t("daysHours", { d: Math.floor(h / 24), h: h % 24 }) : t("hoursMins", { h, m: Math.floor((ms % 3_600_000) / 60_000) });
-  };
 
   const picture = (p: Pic): SectionTile["art"] => ({ src: stillSrc(scene, HOME_STILLS[p]) });
 
@@ -139,9 +137,9 @@ export default function Home() {
               <article key={e.id} className="hub-art-card home-event">
                 <img className="hub-art-card__art" src={eventMap.has(e.id) ? mapImage(eventMap.get(e.id)!) : FALLBACK_ART} alt="" loading="lazy" />
                 <Link to={`/stages?q=${encodeURIComponent(e.title)}`} className="home-event__title">{e.title}</Link>
-                <div className="muted small">
-                  {short(e.start)} – {short(e.end)} JST · <span className="home-event__left">{t("endsIn", { t: left(jst(e.end) - now) })}</span>
-                </div>
+                <div className="muted small">{short(e.start)} – {short(e.end)} JST</div>
+                <TimeLeft className="home-event__left" window={{ start: jst(e.start), end: jst(e.end) }} units={timeUnits}
+                  labels={{ left: (x) => t("endsIn", { t: x }) }} />
                 {home.focus[e.id] && (
                   <div className="home-event__units">
                     {home.focus[e.id].map((id) => {

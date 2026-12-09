@@ -18,7 +18,8 @@ const GROUP_LABEL: Record<string, UiKey> = {
 export default function Equipment() {
   const { data, loading, error } = useWeapons();
   const [params, setParams] = useSearchParams();
-  const [open, setOpen] = useState(true);
+  // closed on phones so the list starts on the first screen; wider screens always show the filters
+  const [open, setOpen] = useState(false);
   const t = useT();
   const hub = useHubLabels();
   const { data: unitList } = useUnits();
@@ -89,10 +90,13 @@ export default function Equipment() {
           </>
         )}
       />
-      <FilterPanel open={open} onToggle={() => setOpen(!open)} activeCount={active} phoneOnly={false} labels={hub.filters}>
+      <FilterPanel open={open} onToggle={() => setOpen(!open)} activeCount={active} phoneOnly labels={hub.filters} more={{
+        summary: t("obtain"),
+        active: srcF.length,
+        content: <CheckboxGroup title={t("obtain")} options={opts.src} selected={srcF} onToggle={(v) => toggle("src", srcF, v)} />,
+      }}>
         <CheckboxGroup title={t("weapon")} options={opts.type} selected={typeF} onToggle={(v) => toggle("type", typeF, v)} />
         <CheckboxGroup title={t("rarity")} options={opts.rarity} selected={rarityF} onToggle={(v) => toggle("rarity", rarityF, v)} />
-        <CheckboxGroup title={t("obtain")} options={opts.src} selected={srcF} onToggle={(v) => toggle("src", srcF, v)} />
       </FilterPanel>
       <Pager page={page + 1} pages={pages} onPage={onPage} labels={hub.pager} />
       {shown.length === 0 && <EmptyState title={t("noMatchWeapons")} hint={t("noMatchHint")} />}

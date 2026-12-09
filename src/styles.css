@@ -315,7 +315,8 @@ span.chg-innate, span.chg-singi { border-left: 0; padding-left: 0; }
 /* each event is a .hub-art-card over its first stage map */
 .home-event { gap: 6px; min-width: 0; }
 .home-event__title { font-weight: 600; overflow-wrap: anywhere; }
-.home-event__left { color: var(--hub-text); font-weight: 600; }
+/* the time-left bar under an event card's dates */
+.home-event__left { display: flex; margin-top: 4px; }
 .home-event__units { display: flex; flex-wrap: wrap; gap: 6px; }
 .home-chip {
   display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%;

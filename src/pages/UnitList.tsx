@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   CheckboxGroup, EmptyState, FilterChip, FilterPanel, ListToolbar, LoadState, Pager, SearchBox, UnitGrid, UnitTile, compileQuery, routerLinks,
+  useListContext, type UnitFlag,
 } from "@altterisk/game-hub";
+import { releasedWithin, useNow } from "@altterisk/game-hub/time";
 import { useBuffData } from "../buffData";
 import { QueryHelp } from "../queryHelp";
 import { namesHidden, needsBuffs, unitQuerySpec } from "../unitQuery";
@@ -17,6 +19,8 @@ import { VaFilter, vaMatches } from "../vaFilter";
 
 const PAGE = 60;
 const renderLink = routerLinks(Link, "to");
+/** The unit list's saved order, read by the castle girl pages for previous / next. */
+export const UNIT_LIST_KEY = "units";
 
 export default function UnitList() {
   const { data: units, loading, error } = useUnits();
@@ -24,7 +28,8 @@ export default function UnitList() {
   const { data: meta } = useMeta();
   // filter/search/page state lives in the URL so back/forward and shared links restore the view
   const [params, setParams] = useSearchParams();
-  const [showFilters, setShowFilters] = useState(true);
+  // phones start with the filters closed, so the first castle girls are on the first screen; wider screens always show them
+  const [showFilters, setShowFilters] = useState(false);
   const t = useT();
   const hub = useHubLabels();
   // Card.MaxRenovationCount values as filter options
@@ -127,9 +132,21 @@ export default function UnitList() {
     return out.sort((a, b) => date(b).localeCompare(date(a)) || b.id - a.id);
   }, [units, added, meta, q, query, showNpc, showDup, byId, rarityF, weaponF, regionF, traitF, categoryF, terrainF, kaiF, placeF, vaF]);
 
+  // the whole filtered order (every page), for previous / next on the castle girl pages
+  const { pathname, search } = useLocation();
+  const filteredIds = useMemo(() => filtered.map((u) => u.id), [filtered]);
+  useListContext(UNIT_LIST_KEY, filteredIds, pathname + search, !!units);
+  // "New" for castle girls added in the last 14 days (added.json); nothing until the client knows the time
+  const now = useNow(3_600_000);
+  const flagOf = (u: UnitIndexEntry): UnitFlag | undefined => {
+    const d = added?.units[String(u.id)];
+    return now !== null && d && releasedWithin(d, now) ? { kind: "new", label: t("flagNew"), title: t("flagNewTitle", { date: d }) } : undefined;
+  };
+
   if (loading || error) return <div className="page"><LoadState loading={loading} error={error} labels={hub.load} /></div>;
 
-  const activeCount = rarityF.length + weaponF.length + regionF.length + traitF.length + categoryF.length + terrainF.length + kaiF.length + placeF.length + vaF.length;
+  const moreActive = regionF.length + traitF.length + categoryF.length + terrainF.length + kaiF.length + placeF.length + vaF.length;
+  const activeCount = rarityF.length + weaponF.length + moreActive;
   const activeParams = [...new Set(params.keys())].filter((k) => k !== "page" && params.get(k)).length;
   const pages = Math.ceil(filtered.length / PAGE);
   const shown = filtered.slice(page * PAGE, page * PAGE + PAGE);
@@ -159,7 +176,21 @@ export default function UnitList() {
       />
       <QueryHelp query={query} loading={wantBuffs && (buffsLoading || !buffData)} onPick={(v) => setParam("q", v)} />
 
-      <FilterPanel open={showFilters} onToggle={() => setShowFilters(!showFilters)} activeCount={activeCount} phoneOnly={false} labels={hub.filters}>
+      <FilterPanel open={showFilters} onToggle={() => setShowFilters(!showFilters)} activeCount={activeCount} phoneOnly labels={hub.filters} more={{
+        summary: [t("terrain"), t("placement"), t("renovation"), t("region"), t("trait"), t("category"), t("voiceActor")].join(", "),
+        active: moreActive,
+        content: (
+          <>
+            <CheckboxGroup title={t("terrain")} options={opts.terrain} selected={terrainF} onToggle={(v) => toggleCsv("terrain", terrainF, v)} />
+            <CheckboxGroup title={t("placement")} options={PLACEMENTS.map((p) => ({ value: p, label: t(`place_${p}`) }))} selected={placeF} onToggle={(v) => toggleCsv("place", placeF, v)} />
+            <CheckboxGroup title={t("renovation")} options={renovationOpts} selected={kaiF} onToggle={(v) => toggleCsv("kai", kaiF, v)} />
+            <CheckboxGroup title={t("region")} options={opts.region} selected={regionF} onToggle={(v) => toggleCsv("region", regionF, v)} />
+            <CheckboxGroup title={t("trait")} options={opts.trait} selected={traitF} onToggle={(v) => toggleCsv("trait", traitF, v)} />
+            <CheckboxGroup title={t("category")} options={opts.category} selected={categoryF} onToggle={(v) => toggleCsv("cat", categoryF, v)} />
+            <VaFilter units={units ?? undefined} selected={vaF} onToggle={(v) => toggleCsv("va", vaF, v)} />
+          </>
+        ),
+      }}>
         <CheckboxGroup title={t("rarity")} options={opts.rarity} selected={rarityF} onToggle={(v) => toggleCsv("rarity", rarityF, v)} />
         <CheckboxGroup
           title={t("weapon")}
@@ -167,13 +198,6 @@ export default function UnitList() {
           selected={weaponF}
           onToggle={(v) => toggleCsv("weapon", weaponF, v)}
         />
-        <CheckboxGroup title={t("terrain")} options={opts.terrain} selected={terrainF} onToggle={(v) => toggleCsv("terrain", terrainF, v)} />
-        <CheckboxGroup title={t("placement")} options={PLACEMENTS.map((p) => ({ value: p, label: t(`place_${p}`) }))} selected={placeF} onToggle={(v) => toggleCsv("place", placeF, v)} />
-        <CheckboxGroup title={t("renovation")} options={renovationOpts} selected={kaiF} onToggle={(v) => toggleCsv("kai", kaiF, v)} />
-        <CheckboxGroup title={t("region")} options={opts.region} selected={regionF} onToggle={(v) => toggleCsv("region", regionF, v)} />
-        <CheckboxGroup title={t("trait")} options={opts.trait} selected={traitF} onToggle={(v) => toggleCsv("trait", traitF, v)} />
-        <CheckboxGroup title={t("category")} options={opts.category} selected={categoryF} onToggle={(v) => toggleCsv("cat", categoryF, v)} />
-        <VaFilter units={units ?? undefined} selected={vaF} onToggle={(v) => toggleCsv("va", vaF, v)} />
       </FilterPanel>
 
       {traitF.length === 1 && meta?.traits[traitF[0]] && !meta.traits[traitF[0]].label && (
@@ -190,6 +214,7 @@ export default function UnitList() {
             density="row"
             href={`/units/${u.id}`}
             renderLink={renderLink}
+            flag={flagOf(u)}
             art={u.face ? <img src={iconUrl(u.face)} alt="" width={56} height={56} loading="lazy" /> : <span className="icon-missing small-icon" />}
             title={nameOf(u) || t("unnamed")}
             id={`#${u.id}`}

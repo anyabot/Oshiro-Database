@@ -25,6 +25,9 @@ function useKindLabel() {
 export default function ChangelogPage() {
   const t = useT();
   const lang = useLang();
+  // reading the page counts as seeing the latest release: the menu badge and the popup go away
+  const [, setLast] = seen.use();
+  useEffect(() => { setLast(latestRelease()); }, [setLast]);
   return (
     <div className="page">
       <PageHeader title={t("navChangelog")} />
@@ -58,6 +61,13 @@ const returning = (() => {
   }
   return false;
 })();
+
+/** Releases the visitor has not seen yet, for the menu badge (none on a first visit). */
+export function useUnseenReleases(): number {
+  const [last] = seen.use();
+  if (last === null) return returning ? Math.min(1, RELEASES.length) : 0;
+  return RELEASES.filter((r) => r.date > last).length;
+}
 
 /** Once per release: what's new since the visitor's last visit. A first-ever visitor is not shown it; a returning
  *  visitor without a record yet (the log is newer than their last visit) gets the latest release. */

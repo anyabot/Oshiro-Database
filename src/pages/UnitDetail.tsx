@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { UnitNeighbors } from "@altterisk/game-hub";
+import { UNIT_LIST_KEY } from "./UnitList";
 import {
   Breadcrumbs, EmptyState, LoadState, MetaChip, MetaChips, PageHeader, Panel, TabPanel, UrlTabs, routerLinks,
 } from "@altterisk/game-hub";
@@ -454,6 +456,7 @@ export default function UnitDetail() {
   const t = useT();
   const lang = useLang();
   const hub = useHubLabels();
+  const navigate = useNavigate();
 
   usePageMeta(
     u
@@ -483,6 +486,8 @@ export default function UnitDetail() {
   return (
     <div className="page unit-detail">
       <Breadcrumbs renderLink={renderLink} items={[{ label: t("castleGirls"), href: "/units" }, { label: nameOf(u) }]} />
+      <UnitNeighbors listKey={UNIT_LIST_KEY} id={u.id} hrefFor={(n) => `/units/${n}`} navigate={navigate} renderLink={renderLink}
+        titleFor={(n) => { const x = byId.get(Number(n)); return x ? nameOf(x) : undefined; }} labels={hub.neighbors} />
       <PageHeader
         art={u.face ? <img className="unit-face" src={iconUrl(u.face)} alt="" width={120} height={120} /> : undefined}
         title={nameOf(u)}

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { clauseJa, effectJaCached, hasEnglish, receiverJa } from "./effectsJa";
 import { createPersisted } from "@altterisk/game-hub/persist";
 import { languageBase, languagePath, splitLanguagePath, type LanguageConfig } from "@altterisk/game-hub";
+import type { SettingsLabels, UnitNeighborsLabels } from "@altterisk/game-hub";
 import type { HubBarLabels, HubSidebarLabels, SiteSearchLabels, HubFooterLabels, ErrorBoundaryLabels, PagerLabels, LoadStateLabels, ListToolbarLabels, FilterPanelLabels } from "@altterisk/game-hub";
 
 export type Lang = "en" | "ja";
@@ -235,7 +236,7 @@ export const UI = {
     ja: "テキストはゲームの日本語です。ブラウザの翻訳機能が使えます。",
   },
   navLords: { en: "Lord", ja: "殿" },
-  navChangelog: { en: "Updates", ja: "更新履歴" },
+  navChangelog: { en: "What's new", ja: "更新履歴" },
   changeWhatsNew: { en: "What's new", ja: "新着情報" },
   changeSeeAll: { en: "All updates", ja: "すべての更新履歴" },
   changeClose: { en: "Close", ja: "閉じる" },
@@ -313,8 +314,15 @@ export const UI = {
   srcEvolution: { en: "Upgrade of {weapon}", ja: "{weapon}を改" },
   footerSource: { en: "Source on GitHub", ja: "GitHub のソース" },
   footerPortfolio: { en: "Portfolio", ja: "ポートフォリオ" },
-  backToList: { en: "Back to the castle girl list", ja: "城娘一覧へ戻る" },
   pageNotFound: { en: "Page not found.", ja: "ページが見つかりません。" },
+  pageNotFoundHint: { en: "The link may be old, or the page has moved.", ja: "リンクが古いか、ページが移動した可能性があります。" },
+  goHome: { en: "Go to the home page", ja: "ホームへ" },
+  settingsLanguageHint: {
+    en: "The whole site: menus, castle girl names and effect texts. Japanese pages live under /ja/.",
+    ja: "サイト全体（メニュー・城娘の名前・効果文）の言語。日本語ページは /ja/ 以下のアドレスです。",
+  },
+  flagNew: { en: "New", ja: "新着" },
+  flagNewTitle: { en: "Added {date}", ja: "{date} 追加" },
   unnamed: { en: "(unnamed)", ja: "(名前なし)" },
   notDecoded: { en: "(not decoded)", ja: "(未解析)" },
   noAbilities: { en: "No abilities.", ja: "特技なし。" },
@@ -773,8 +781,6 @@ export const UI = {
   homeEvents: { en: "Current events", ja: "開催中のイベント" },
   noEvents: { en: "No limited-time event is running right now.", ja: "現在開催中の期間限定イベントはありません。" },
   endsIn: { en: "ends in {t}", ja: "残り {t}" },
-  daysHours: { en: "{d}d {h}h", ja: "{d}日{h}時間" },
-  hoursMins: { en: "{h}h {m}m", ja: "{h}時間{m}分" },
   allStages: { en: "All stages ›", ja: "すべてのステージ ›" },
   homeNewUnits: { en: "New castle girls", ja: "新しい城娘" },
   homeNewUnitsHint: {
@@ -847,14 +853,28 @@ export function hubLabels(lang: Lang) {
     ? { first: "« 最初", prev: "‹ 前", next: "次 ›", last: "最後 »", page: (p, n) => `${p} / ${n} ページ`, jump: "ページへ移動" } : undefined;
   const load: Partial<LoadStateLabels> | undefined = ja ? { loading: "読み込み中…", error: "データを読み込めませんでした。", retry: "再試行" } : undefined;
   const toolbar: Partial<ListToolbarLabels> | undefined = ja ? { clearFilters: "絞り込みを解除" } : undefined;
-  const filters: Partial<FilterPanelLabels> | undefined = ja ? { filters: "絞り込み", show: "絞り込みを表示", hide: "絞り込みを隠す" } : undefined;
+  const filters: Partial<FilterPanelLabels> | undefined = ja
+    ? { filters: "絞り込み", show: "絞り込みを表示", hide: "絞り込みを隠す", more: "その他の絞り込み", fewer: "絞り込みを減らす" } : undefined;
+  const settings: Partial<SettingsLabels> | undefined = ja ? {
+    title: "設定", close: "閉じる",
+    motion: "アニメーション", motionHint: "回転する枠、シーンの演出、ページの切り替え。",
+    motionSystem: "端末の設定に従う", motionReduce: "減らす", motionFull: "すべて",
+    sound: "音量", master: "全体", voice: "ボイス", music: "BGM",
+    feedback: "フィードバック", feedbackHint: "不具合、載っていない城娘、ご提案など。", feedbackButton: "フィードバックを送る",
+    display: "表示", ids: "内部ID", idsHint: "一覧やページ見出しの城娘番号・コード。",
+    contrast: "ハイコントラスト", contrastHint: "補助テキストと罫線を明るくし、背景の絵を消します。",
+    on: "オン", off: "オフ", version: (v) => `バージョン ${v}`,
+  } : undefined;
+  const neighbors: Partial<UnitNeighborsLabels> | undefined = ja
+    ? { nav: "この一覧の城娘", prev: "前へ", next: "次へ", back: "一覧へ戻る" } : undefined;
   const sidebar: Partial<HubSidebarLabels> | undefined = ja
     ? { nav: "コンテンツ", collapse: "サイドバーを畳む", expand: "サイドバーを開く" } : undefined;
   const search: Partial<SiteSearchLabels> = ja
     ? { button: "検索", placeholder: text(lang, "searchPlaceholder"), recent: "最近の検索", empty: "見つかりません", loading: "読み込み中…", results: "検索結果" }
     : { placeholder: text(lang, "searchPlaceholder") };
   return {
-    bar, footer, error, pager, load, toolbar, filters, sidebar, search,
+    bar, footer, error, pager, load, toolbar, filters, sidebar, search, settings, neighbors,
+    settingsButton: ja ? "設定" : undefined,
     skip: ja ? "本文へ移動" : undefined, clearSearch: ja ? "検索をクリア" : undefined,
   };
 }

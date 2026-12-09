@@ -19,6 +19,7 @@ import Story from "./pages/Story";
 import Changelog from "./pages/Changelog";
 import NotFoundPage from "./pages/NotFound";
 import "@altterisk/game-hub/hub.css";
+import "@altterisk/game-hub/fonts.css";
 import "@altterisk/game-hub/base.css";
 import "@altterisk/game-hub/components.css";
 import "./styles.css";
