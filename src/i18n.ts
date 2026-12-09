@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { clauseJa, effectJaCached, hasEnglish, receiverJa } from "./effectsJa";
 import { createPersisted } from "@altterisk/game-hub/persist";
+import { languageBase, languagePath, splitLanguagePath, type LanguageConfig } from "@altterisk/game-hub";
 import type { HubBarLabels, HubSidebarLabels, SiteSearchLabels, HubFooterLabels, ErrorBoundaryLabels, PagerLabels, LoadStateLabels, ListToolbarLabels, FilterPanelLabels } from "@altterisk/game-hub";
 
 export type Lang = "en" | "ja";
@@ -12,26 +13,32 @@ export const LANGS: { value: Lang; label: string }[] = [
   { value: "ja", label: "日本語" },
 ];
 
+/** Japanese lives under /ja/ (/ja/units/1), English has no prefix. The address decides a page's language; the init
+ *  script in index.html (game-hub languageInitScript) moves a first visit to the saved choice or the browser's. */
+export const LANG_CONFIG: LanguageConfig<Lang> & { savedKey: string } = { languages: ["en", "ja"], savedKey: "oshiro.lang" };
+/** The reader's saved choice (same key as before the addresses, so it still applies). */
 const stored = createPersisted<Lang>({
   key: "oshiro.lang", version: 1,
-  // first visit: the browser's language
-  empty: () => (typeof navigator !== "undefined" && /^ja\b/i.test(navigator.language || "") ? "ja" : "en"),
+  empty: () => "en",
   sanitize: (raw) => (raw === "ja" ? "ja" : "en"),
 });
-
-let current: Lang = stored.load();
+const current: Lang = typeof location === "undefined" ? "en" : splitLanguagePath(LANG_CONFIG, location.pathname).lang;
+/** The router basename and link prefix: "/ja" or "". */
+export const LANG_BASE = languageBase(LANG_CONFIG, current);
 const listeners = new Set<() => void>();
 if (typeof document !== "undefined") document.documentElement.lang = current;
 
 export const getLang = (): Lang => current;
 
+/** Remember the choice and open this page in that language (its own address). */
 export function setLang(lang: Lang): void {
-  if (lang === current) return;
-  current = lang;
   stored.save(lang);
-  if (typeof document !== "undefined") document.documentElement.lang = lang;
-  listeners.forEach((f) => f());
+  if (lang === current || typeof location === "undefined") return;
+  const here = splitLanguagePath(LANG_CONFIG, location.pathname).path;
+  location.assign(languagePath(LANG_CONFIG, lang, here) + location.search + location.hash);
 }
+/** Remember the choice without leaving the page. */
+export const saveLang = (lang: Lang): void => { stored.save(lang); };
 
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 

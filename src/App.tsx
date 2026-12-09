@@ -1,9 +1,15 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { EntityPreview, SegmentedButtons, SiteShell, homeLink, routerLinks, type HubMenuGroup, type NavIconName } from "@altterisk/game-hub";
+import { EntityPreview, LanguageSuggest, SegmentedButtons, SiteShell, homeLink, routerLinks, type HubMenuGroup, type NavIconName } from "@altterisk/game-hub";
 import { loadPreview, previewKey, querySuggest, renderPreview, searchEntries } from "./hubExtras";
 import { LIST_META } from "./meta";
 import { usePageMeta } from "./usePageMeta";
-import { LANGS, hubLabels, setLang, useLang, useT, type Lang, type UiKey } from "./i18n";
+import { LANGS, LANG_CONFIG, hubLabels, saveLang, setLang, useLang, useT, type Lang, type UiKey } from "./i18n";
+
+/** The one-time language line, each in the language it offers. */
+const SUGGEST = {
+  ja: { message: "このサイトは日本語でも表示できます。", switchTo: "日本語で表示", keep: "English のまま" },
+  en: { message: "This site is also available in English.", switchTo: "Show English", keep: "日本語のまま" },
+};
 import { ChangelogDialog } from "./pages/Changelog";
 
 const renderLink = routerLinks(Link, "to");
@@ -60,6 +66,7 @@ export default function App() {
       search={{ load: searchPages, navigate, suggest: querySuggest, labels: hub.search }}
       renderLink={renderLink}
       actions={<LanguagePicker />}
+      belowBar={<LanguageSuggest config={LANG_CONFIG} current={lang} labels={SUGGEST} onSwitch={setLang} onKeep={saveLang} />}
       barLabels={hub.bar}
       errorLabels={hub.error}
       skipLabel={hub.skip}
