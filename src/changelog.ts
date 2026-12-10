@@ -22,7 +22,7 @@ const feature = (en: string, ja: string): ChangeEntry => ({ kind: "feature", tex
 
 export const RELEASES: Release[] = [
   {
-    date: "2026-12-09",
+    date: "2026-12-10",
     title: { en: "Japanese pages have their own address", ja: "日本語ページのアドレス" },
     entries: [
       feature("The Japanese site now lives under /ja/ (for example /ja/units/1), so a shared link opens in the language it was sent in.",
