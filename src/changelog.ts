@@ -22,6 +22,14 @@ const feature = (en: string, ja: string): ChangeEntry => ({ kind: "feature", tex
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-11",
+    title: { en: "Battle sprites", ja: "戦闘ドット" },
+    entries: [
+      feature("Each castle girl's Images tab shows her battle sprite, moving: standing, attacking and walking, plus her switched-weapon form and her Kai Ni sprite where she has them.",
+        "城娘ページの「画像」タブに戦闘ドットを追加。待機・攻撃・歩きのアニメーションを表示し、武器切替後や改弐でドットが変わる城娘はそれも表示します。"),
+    ],
+  },
+  {
     date: "2026-12-10",
     title: { en: "Japanese pages have their own address", ja: "日本語ページのアドレス" },
     entries: [

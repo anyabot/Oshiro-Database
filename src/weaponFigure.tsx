@@ -2,50 +2,11 @@
 // figure of its weapon type, anchor on anchor, the weapon in front of the figure or behind it as its motion set
 // says, both played on the game's own timing (60 ticks a second). Weapon types without a stand-in show the weapon
 // alone; without a sprite, the weapon-type icon. Reduced motion shows the first frame.
-import { useEffect, useState, type CSSProperties } from "react";
-import { useWeaponDots, weaponDotUrl, weaponIconUrl, type Motion } from "./weapons";
+import type { CSSProperties } from "react";
+import { frameAt, useTick, type Rect } from "./dotClock";
+import { useWeaponDots, weaponDotUrl, weaponIconUrl } from "./weapons";
 
 const BASE = import.meta.env.BASE_URL;
-const TICK_MS = 1000 / 60;
-
-/** One clock for every figure on the page, so they move in step. */
-const now = () => Math.floor(performance.now() / TICK_MS);
-
-type Rect = [x: number, y: number, w: number, h: number, ax: number, ay: number];
-
-/** The frame a motion shows at a tick, and the tick it next changes at. */
-function frameAt([length, keys]: Motion, tick: number): { frame: number; next: number } {
-  if (length <= 0 || keys.length < 2) return { frame: keys[0]?.[1] ?? 0, next: Infinity };
-  const t = tick % length;
-  let frame = keys[0][1];
-  let next = length;
-  for (const [k, f] of keys) {
-    if (k <= t) frame = f;
-    else { next = k; break; }
-  }
-  return { frame, next: tick - t + next };
-}
-
-const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-/** The current tick, updated only when one of these motions changes frame. */
-function useTick(motions: (Motion | undefined)[]): number {
-  const [tick, setTick] = useState(now);
-  const key = JSON.stringify(motions);
-  useEffect(() => {
-    if (reduced()) return;
-    let timer = 0;
-    const schedule = () => {
-      const t = now();
-      setTick(t);
-      const next = Math.min(...motions.map((m) => (m ? frameAt(m, t).next : Infinity)));
-      if (Number.isFinite(next)) timer = window.setTimeout(schedule, Math.max(1, (next - t) * TICK_MS - (performance.now() % TICK_MS)));
-    };
-    schedule();
-    return () => window.clearTimeout(timer);
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  return reduced() ? 0 : tick;
-}
 
 export function WeaponFigure({ id, dot, type, size = 64, className }: {
   id: number; dot?: number; type: number; size?: number; className?: string;

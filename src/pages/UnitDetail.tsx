@@ -16,6 +16,7 @@ import { terrainIcon, weaponIcon } from "../filterIcons";
 import { usePageMeta } from "../usePageMeta";
 import { artUrl, useArt, useStoryIndex, type ArtData } from "../story";
 import { StatSimPanel } from "../statSimPanel";
+import { UnitDotSection } from "../unitDot";
 import { combinedLines, type Fact } from "../combine";
 import { describeRow, rowBases, specialAttackAbility, stratagemContext, useEffectDefs, type EffectDefs, type RowContext, type RowKind, type Sentence } from "../effects";
 import { groupRows, type Line } from "../group";
@@ -667,7 +668,15 @@ function UnitImages({ u }: { u: Unit }) {
   const { data: story } = useStoryIndex();
   const [zoom, setZoom] = useState<string | null>(null);
   const bonds = story?.bonds.find(([cid]) => cid === u.id)?.[1];
-  if (!art) return <LoadState loading={loading} error={error} labels={hub.load} />;
+  const sprite = u.dot ? (
+    <section className="art-tier">
+      <h3 className="art-tier__title">{t("unitSprite")}</h3>
+      <UnitDotSection info={u.dot} hasSwitch={!!u.special_ability?.switch}
+        weaponNote={u.raw.WeaponDotDisabled ? null : t("unitSpriteWeapon")}
+        t={{ stand: t("unitSpriteStand"), attack: t("unitSpriteAttack"), walk: t("unitSpriteWalk"), switchForm: t("unitSpriteSwitch"), reno2: tierName(2) }} />
+    </section>
+  ) : null;
+  if (!art) return <>{sprite}<LoadState loading={loading} error={error} labels={hub.load} /></>;
   const base = art.cards[String(u.id)];
   const tiers = [
     { tier: 0, card: u.id },
@@ -676,6 +685,7 @@ function UnitImages({ u }: { u: Unit }) {
   ].filter((x) => art.cards[String(x.card)]);
   return (
     <>
+      {sprite}
       {bonds ? (
         <p className="notice"><Link to={`/story/b/${u.id}`}>{t("unitBondStories", { n: bonds })}</Link></p>
       ) : null}

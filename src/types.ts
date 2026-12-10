@@ -1,3 +1,4 @@
+import type { UnitDotInfo } from "./unitDot";
 // Shapes of the JSON.
 
 export interface UnitIndexEntry {
@@ -222,6 +223,8 @@ export interface UnitDetail {
   one_time_reactive: RawRow | null;
   dedicated_weapon: { id: number; name: string; description: string } | null;
   max_renovation: number;
+  /** battle sprite: sheet id, her class's motions per animation kind, her 改弐 sheet */
+  dot?: UnitDotInfo | null;
   voice_actor: string | null;
   voice_actor_en?: string | null;
   flavor: string[];
