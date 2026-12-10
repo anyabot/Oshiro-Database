@@ -6,7 +6,7 @@ import { useEffectDefs } from "../effects";
 import { altName, iconUrl, nameOf, useUnits } from "../data";
 import { useStages } from "../stages";
 import { usePageMeta } from "../usePageMeta";
-import { useWeapons, weaponIconUrl, type Weapon } from "../weapons";
+import { useWeapons, weaponIconUrl, weaponShots, type Weapon } from "../weapons";
 import { WeaponFigure } from "../weaponFigure";
 import { AbilityLines, SourceLine, useStatText, weaponPeople, weaponTypeName } from "../weaponParts";
 
@@ -33,6 +33,7 @@ export default function EquipmentDetail() {
   if (!data) return <div className="page"><LoadState loading={loading} error={error} labels={hub.load} /></div>;
   if (!w) return <div className="page"><EmptyState title={t("noWeapon", { id })} action={<Link to="/equipment">{t("backShort")}</Link>} /></div>;
   const up = w.evolution ? maps.weapons.get(w.evolution) : undefined;
+  const shots = defs ? weaponShots(w, defs) : [];
 
   return (
     <div className="page unit-detail">
@@ -56,13 +57,13 @@ export default function EquipmentDetail() {
       />
       <div className="detail-grid">
         <div className="detail-main">
-          {(w.text || statText(w.stats).length > 0 || w.ability.length > 0) && <Panel title={t("weaponStats")} note={t("weaponStatsNote")}>
+          {(w.text || statText(w.stats).length > 0 || w.ability.length > 0 || shots.length > 0) && <Panel title={t("weaponStats")} note={t("weaponStatsNote")}>
             {statText(w.stats).length > 0 && <p className="weapon-stats">{statText(w.stats).join(" · ")}</p>}
             {/* the decoded effects sit with the stats: together they are what the weapon does */}
-            {w.ability.length > 0 && defs && (
+            {(w.ability.length > 0 || shots.length > 0) && defs && (
               <div className="weapon-effects">
                 <span className="fx-combined__label">{t("weaponAbility")}</span>
-                <AbilityLines rows={w.ability} defs={defs} />
+                <AbilityLines rows={w.ability} defs={defs} shots={shots} />
               </div>
             )}
             {w.text && <p className="game-text">{w.text}</p>}

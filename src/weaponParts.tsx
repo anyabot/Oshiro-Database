@@ -28,16 +28,26 @@ export function useStatText() {
 }
 
 /** A weapon's ability rows as decoded lines. */
-export function AbilityLines({ rows, defs }: { rows: RawRow[]; defs: EffectDefs }) {
+export function AbilityLines({ rows, defs, shots = [] }: { rows: RawRow[]; defs: EffectDefs; shots?: { spread: boolean; id: number }[] }) {
   const fx = useFx();
   const t = useT();
   const conv = weaponAbilityRows(rows, defs);
   const bases = rowBases(conv);
   const lines = groupRows(conv.map((r, i) => describeRow(r, "ability", defs, undefined, bases[i]).text));
+  // its shots: the shared missile describer, minus its "Missile #id:" lead; a splash that does what the main shot
+  // does is one line
+  const shotLines: { label: string; text: string }[] = [];
+  for (const s of shots) {
+    const text = describeRow({ AbilityType: 6, AbilityTypeDetail: 2, EffectValue: s.id }, "ability", defs).text.join(" ").replace(/^Missile #\d+:\s*/, "");
+    const same = shotLines.find((l) => l.text === text);
+    if (same) same.label = t("weaponShotBoth");
+    else shotLines.push({ label: t(s.spread ? "weaponShotSpread" : "weaponShotHit"), text });
+  }
   return (
     <>
       <ul className="fx-plain">
         {lines.map((l, i) => <li key={i} title={l.text && fx.line(l.text) !== l.text ? l.text : undefined}>{l.text ? fx.line(l.text) : t("notDecoded")}</li>)}
+        {shotLines.map((l, i) => <li key={`s${i}`} title={fx.line(l.text) !== l.text ? l.text : undefined}>{l.label}: {fx.line(l.text)}</li>)}
       </ul>
     </>
   );

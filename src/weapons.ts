@@ -103,5 +103,13 @@ export function weaponAbilityRows(rows: RawRow[], defs: EffectDefs): RawRow[] {
   });
 }
 
+/** The shots a weapon swaps in for the castle girl's own (Weapon.MissileID / SpreadMissileID) that carry something
+ *  (an ailment, a slow, extra damage): their changes land on the enemy hit, as a class's own missile does. */
+export function weaponShots(w: Weapon, defs: EffectDefs): { spread: boolean; id: number }[] {
+  return (["MissileID", "SpreadMissileID"] as const)
+    .map((f) => ({ spread: f === "SpreadMissileID", id: Number(w.raw[f] ?? 0) }))
+    .filter(({ id }) => id > 0 && !!(defs.missiles[id]?.length || defs.missile_cc?.[id] || defs.missile_dde?.[id]));
+}
+
 export const weaponDotUrl = (dot: number) => `${import.meta.env.BASE_URL}weapon-dot/${dot}.webp`;
 export const weaponIconUrl = (type: number) => `${import.meta.env.BASE_URL}ui-icon/weapon/${type}.webp`;
