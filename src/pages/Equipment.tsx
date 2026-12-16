@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckboxGroup, EmptyState, EntityTile, FilterChip, FilterPanel, ListToolbar, LoadState, Pager, SearchBox, UnitGrid, routerLinks } from "@altterisk/game-hub";
 import { useHubLabels, useT, type UiKey } from "../i18n";
-import { SOURCE_GROUPS, sourceGroups, useWeapons, weaponIconUrl } from "../weapons";
+import { SOURCE_GROUPS, sourceGroups, useWeapons, weaponGirls, weaponIconUrl } from "../weapons";
 import { altName, iconUrl, nameOf, useUnits } from "../data";
 import { PeopleChips, weaponPeople, weaponTypeName } from "../weaponParts";
 import { WeaponFigure } from "../weaponFigure";
@@ -24,6 +24,10 @@ export default function Equipment() {
   const hub = useHubLabels();
   const { data: unitList } = useUnits();
   const units = useMemo(() => new Map((unitList ?? []).map((u) => [u.id, u])), [unitList]);
+  // what each weapon's castle girls add to its search text
+  const girlText = useMemo(() => new Map([...weaponGirls(data?.weapons ?? [])].map(([id, cards]) => [
+    id, cards.map((c) => units.get(c)).map((u) => (u ? `${u.name} ${u.name_en || ""}` : "")).join(" "),
+  ])), [data, units]);
 
   const q = params.get("q") || "";
   const gear = params.get("gear") === "1";
@@ -63,11 +67,11 @@ export default function Equipment() {
       if (typeF.length && !typeF.includes(String(w.type)) && !(typeF.includes("other") && w.type > 24)) return false;
       if (rarityF.length && !rarityF.includes(String(w.rarity))) return false;
       if (srcF.length && !sourceGroups(w).some((g) => srcF.includes(g))) return false;
-      if (term && !`${w.id} ${w.name} ${w.name_en || ""}`.toLowerCase().includes(term)) return false;
+      if (term && !`${w.id} ${w.name} ${w.name_en || ""} ${girlText.get(w.id) || ""}`.toLowerCase().includes(term)) return false;
       return true;
     });
     return newest ? [...out].sort((a, b) => b.id - a.id) : out;
-  }, [data, q, gear, newest, typeF.join(), rarityF.join(), srcF.join()]);
+  }, [data, girlText, q, gear, newest, typeF.join(), rarityF.join(), srcF.join()]);
 
   if (!data) return <div className="page"><LoadState loading={loading} error={error} labels={hub.load} /></div>;
   const pages = Math.ceil(filtered.length / PAGE);

@@ -85,6 +85,23 @@ export function sourceGroups(w: Weapon): string[] {
   return SOURCE_GROUPS.filter((g) => w.sources.some((s) => g.kinds.includes(s.kind))).map((g) => g.value);
 }
 
+/** A weapon's name without its version mark: 疾風の扇(固定), 疾風の扇[改] -> 疾風の扇. */
+const baseName = (name: string) => name.replace(/(\(固定\)|\[改\])$/, "");
+
+/** Castle girls each weapon can be searched by: those it is the dedicated gear of, those it has a bonus for, and
+ *  for equipment, those whose dedicated gear is the same weapon (疾風の扇 and クリフォ's own 疾風の扇(固定)). */
+export function weaponGirls(weapons: Weapon[]): Map<number, number[]> {
+  const own = (w: Weapon) => w.sources.flatMap((s) => (s.kind === "unit" && s.card ? [s.card] : []));
+  const byName = new Map<string, number[]>();
+  for (const w of weapons) {
+    const cards = own(w);
+    if (cards.length && w.name) byName.set(baseName(w.name), [...(byName.get(baseName(w.name)) ?? []), ...cards]);
+  }
+  return new Map(weapons.map((w) => [
+    w.id, [...new Set([...own(w), ...(w.special?.castles ?? []), ...(w.name ? byName.get(baseName(w.name)) ?? [] : [])])],
+  ]));
+}
+
 /** WeaponAbility rows in Ability.atb's shape (like EnemyAbility rows, but each row keeps its AbilityType).
  *  A row whose UnitEffect is itself a trigger of the same kind (AbilityType 12 + UnitEffect type 12 =
  *  「被攻撃時」) is said once: the outer AbilityType becomes a plain passive. */

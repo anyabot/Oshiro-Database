@@ -267,7 +267,7 @@ export const UI = {
     en: "Every weapon (装備) in the game: stats, abilities, the castle girls it suits, and where it comes from.",
     ja: "ゲーム内の全武器: 性能・特技・相性の良い城娘・入手方法。",
   },
-  searchWeapons: { en: "Search id / name", ja: "ID・名前で検索" },
+  searchWeapons: { en: "Search id / name / castle girl", ja: "ID・名前・城娘名で検索" },
   nWeapons: { en: "{n} weapons", ja: "武器 {n}種" },
   weaponFrom: { en: "Comes with", ja: "入手元" },
   weaponBonusFor: { en: "Bonus for", ja: "特効" },
