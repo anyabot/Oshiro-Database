@@ -18,7 +18,7 @@ import { artUrl, useArt, useStoryIndex, type ArtData } from "../story";
 import { StatSimPanel } from "../statSimPanel";
 import { UnitDotSection } from "../unitDot";
 import { combinedLines, type Fact } from "../combine";
-import { describeRow, motionHits, rowBases, shotKind, specialAttackAbility, stratagemContext, tokenHits, useEffectDefs, type EffectDefs, type RowContext, type RowKind, type Sentence, type ShotKind } from "../effects";
+import { describeRow, fieldHits, fieldShots, motionHits, rowBases, shotKind, specialAttackAbility, stratagemContext, tokenHits, useEffectDefs, type EffectDefs, type RowContext, type RowKind, type Sentence, type ShotKind } from "../effects";
 import { groupRows, type Line } from "../group";
 import type {
   Ability, ClassBlock, FieldLink, Form, PossessionSource, RawRow, SpecialAbility, SpecialAttack, Stratagem, UnitDetail as Unit, UnitIndexEntry,
@@ -164,22 +164,25 @@ function StratagemBlock({ s, defs, from, shots, weaponHits = 1 }: { s: Stratagem
         {s.ki != null && <span>{t("ki", { n: s.ki })}</span>}
         {s.cooldown != null && <span>{t("cooldown", { n: s.cooldown })}</span>}
         {s.stock != null && <span>{t("stock", { n: s.stock })}</span>}
+        {s.field && fieldHits(s.field) > 1 && <span>{t("hitsTotal", { n: fieldHits(s.field) })}</span>}
         {/* it transforms her and has no attack motion of its own: the transformed weapon's hits */}
         {weaponHits > 1 && transforms(s) && !hasMotion(s) && <span>{t("hitsPerAttack")} {weaponHits}</span>}
       </div>
       <Text>{s.description}</Text>
       {s.guide && <p className="muted small">{s.guide}</p>}
       {s.raw && <RawRows title="Gimmick row" rows={[s.raw]} />}
-      {s.field && <EffectList title="FieldEffect" rows={[{ AbilityType: 21 }]} kind="ability" defs={defs} links={{ 0: s.field }} />}
-      {/* the field's continuation rows: more missiles fired in the same field */}
-      {s.field?.more?.map((m, i) => m.effect
-        ? <div key={i}>
+      {/* the field's own row and its continuation rows: the missiles fired in the same field, then further effects */}
+      {s.field && fieldShots(s.field).map((f, i) => (
+        <EffectList key={i} title="FieldEffect" rows={[{ AbilityType: 21 }]} kind="ability" defs={defs} links={{ 0: f }} />
+      ))}
+      {s.field?.more?.map((m, i) => m.effect && (
+          <div key={i}>
             <EffectList title="EnchantEffect" rows={[m.effect.row]} kind="enchant" defs={defs}
               ctx={defs ? stratagemContext(defs, { effect: m.effect, field: { field: m.field } }) : {}} />
             {m.effect.AllyEffectSetID && <EffectList title="EnchantEffectSet" rows={m.effect.AllyEffectSetID} kind="enchant_set" defs={defs}
               ctx={defs ? stratagemContext(defs, { effect: m.effect, field: { field: m.field } }) : {}} />}
           </div>
-        : <EffectList key={i} title="FieldEffect" rows={[{ AbilityType: 21 }]} kind="ability" defs={defs} links={{ 0: { ...m, field_id: s.field!.field_id } }} />)}
+      ))}
       {s.placement && <EffectList title={`LocationEffect #${s.placement.location_id}`} rows={[s.placement.location]} kind="location" defs={defs} />}
       {s.placement && s.placement.effects.length > 0 && <EffectList title={`PlacementEffect #${s.placement.location.Param2}`} rows={s.placement.effects} kind="placement" defs={defs} />}
       {s.token && <TokenBlock token={s.token} name={nameOf(index?.find((x) => x.id === s.token!.card_id)) || s.token.name} defs={defs} />}

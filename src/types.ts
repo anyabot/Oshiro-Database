@@ -65,6 +65,8 @@ export interface FieldLink {
   missile: RawRow;
   /** the field's continuation rows: more missiles fired in the same field */
   more?: { field: RawRow; missile: RawRow; effect?: EnchantEffect | null }[];
+  /** equal rows of one field fired one after another (fieldShots) */
+  times?: number;
 }
 
 export interface Ability {

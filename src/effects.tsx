@@ -398,6 +398,30 @@ export function shotKind(u: { weapon_heal?: boolean | null; weapon_aura?: boolea
 }
 export type ShotKind = "hit" | "heal" | "aura";
 
+// what only moves or draws a field's missile: two rows that differ in nothing else are the same hit again
+const FIELD_LOOKS = new Set(["PatternID", "DotRate", "Speed", "XOffset", "YOffset", "MaxHeight", "HitEffect", "DamageDelayMillis"]);
+
+/** The missile rows of a stratagem's field (its own and the continuation rows), equal ones merged with their count:
+ *  「術ダメージを3連続で与える」 is three equal rows (#507), a missile that repeats (#342), or rows that differ (#602). */
+export function fieldShots(field: FieldLink): FieldLink[] {
+  const out = new Map<string, FieldLink>();
+  for (const m of [{ ...field, more: undefined }, ...(field.more ?? []).filter((x) => !x.effect)]) {
+    // Param1 = the missile, Param4 = the wait before it
+    const key = JSON.stringify([Object.entries(m.field).filter(([k]) => k !== "Param1" && k !== "Param4"),
+      Object.entries(m.missile).filter(([k]) => !FIELD_LOOKS.has(k))]);
+    const same = out.get(key);
+    if (same) same.times = (same.times ?? 1) + 1;
+    else out.set(key, { field_id: field.field_id, field: m.field, missile: m.missile });
+  }
+  return [...out.values()];
+}
+
+/** How often a stratagem's field damages: the N of its text's 「N連続」 / 「N回」 (12 of 12 that give one). */
+export function fieldHits(field: FieldLink): number {
+  return fieldShots(field).reduce((n, x) => n + (Number(x.field.FieldEffectType) === 1 && Number(x.field.Param3) > 0
+    ? (x.times ?? 1) * (1 + (Number(x.missile.DamageRepeatNum) || 0)) : 0), 0);
+}
+
 /** Hits per attack of an ambush unit: its weapon's motion, else its own motion's shots; each shot hits
  *  1 + its missile's repeats. 1 when nothing says more. */
 export function tokenHits(defs: EffectDefs, card: { weapon_motions?: number[] | null; attack_shots?: number | null; class?: object | null } | undefined): number {
@@ -1014,6 +1038,9 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
       // 「攻撃の3倍で回復」 = 300; the small 5-10 values are the continuous heals 「継続的に回復する」)
       const ft = Number(f.FieldEffectType);
       if (dmg) parts.push(ft === 2 || ft === 5 ? `heal ×${fmt(dmg / 100)} ATK` : `damage ×${fmt(dmg / 100)} ATK`);
+      // the missile hits again (DamageRepeatNum), or equal rows of the field fire it again (fieldShots)
+      const hits = (link.times ?? 1) * (1 + (Number(m.DamageRepeatNum) || 0)), gap = link.times ? 0 : Number(m.RepeatDamageDelayMillis) || 0;
+      if (hits > 1) parts.push(`hits ${hits} times${gap ? `, ${fmt(gap / 1000)}s apart` : ""}`);
       // the field's missile (Param1) may carry a crowd control: CrowdControlType + DurationInMillis1
       const mcc = Number(m.CrowdControlType ?? 0);
       if (mcc) parts.push(`inflicts ${ccName(mcc)}${m.DurationInMillis1 ? ` (${forTime(Number(m.DurationInMillis1)).replace(/^for /, "")})` : ""}`);

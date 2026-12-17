@@ -415,6 +415,7 @@ export const UI = {
   def: { en: "DEF 防御", ja: "防御" },
   regen: { en: "Regen 回復", ja: "回復" },
   targets: { en: "Targets", ja: "攻撃対象数" },
+  hitsTotal: { en: "Hits {n}", ja: "{n}回ヒット" },
   hitsPerAttack: { en: "Hits per attack", ja: "1回の攻撃のヒット数" },
   block: { en: "Block", ja: "足止め数" },
   hpCorr: { en: "HP correction", ja: "耐久補正" },

@@ -400,6 +400,7 @@ const RULES: [RegExp, string | ((...m: string[]) => string)][] = [
   [new RegExp(`\\bcounter for (${N}%) of own (${STAT})(?= \\(|,|$)`, "g"), (_m, n, stat) => `反撃 (自身の${words(stat)}の${n})`],
   [new RegExp(`\\b(independent )?damage (${N})× the target's (max|current) HP`, "g"), (_m, ind, n, which) => `対象の${which === "max" ? "最大" : "現在"}耐久の${n}倍の${ind ? "独立" : ""}ダメージ`],
   [new RegExp(`\\b(independent )?damage (${N})× (${STAT})(?= \\(|,|$|;)`, "g"), (_m, ind, n, stat) => `${words(stat)}の${n}倍の${ind ? "独立" : ""}ダメージ`],
+  [new RegExp(`\\bheal ×(${N}) (${STAT})(?= \\(|,|$|;)`, "g"), (_m, n, stat) => `${words(stat)}の${n}倍の回復`],
   [new RegExp(`\\b(independent )?damage ×(${N}) (${STAT})(?= \\(|,|$|;)`, "g"), (_m, ind, n, stat) => `${words(stat)}の${n}倍の${ind ? "独立" : ""}ダメージ`],
   [new RegExp(`\\bindependent damage (${N})\\b`, "g"), "独立ダメージ $1"],
   [/\(attack bonus\)/g, "(特定攻撃ボーナス)"],
