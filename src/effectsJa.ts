@@ -300,7 +300,7 @@ const RULES: [RegExp, string | ((...m: string[]) => string)][] = [
   [/\bbarrier \(from ([^()]+)\): blocks (\S+) of the damage/g, (_m, x, n) => `バリア (${fromJa(x)}から): ダメージの${n}を防ぐ`],
   // whole phrases that hold words the later rules would take apart
   [/\battack motion #(\d+): (.+?) per attack/g, (_m: string, id: string, runs: string) => `攻撃モーション#${id}: 1回の攻撃で${runs
-    .replace(/(\d+) hits?/g, "$1回").replace(/ at ×([\d.]+)/g, "(×$1)").replace(/ \+ splash (\d+) around the target/g, "・標的と周囲(範囲$1)")
+    .replace(/(\d+) hits? or heals?/g, "$1回(攻撃・回復)").replace(/(\d+) hits?/g, "$1回").replace(/ at ×([\d.]+)/g, "(×$1)").replace(/ \+ splash (\d+) around the target/g, "・標的と周囲(範囲$1)")
     .replace(/, then /g, "、その後")}`],
   [/\bmissile #(\d+), ([\d.]+)s apart\b/g, "ミサイル#$1、$2秒間隔"],
   // buff notes on a placement-spot stratagem: "…; on any empty spot except water spots (未配置の水上マス以外)"

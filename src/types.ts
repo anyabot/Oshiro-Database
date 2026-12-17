@@ -178,6 +178,7 @@ export interface Transformed {
   moving_attack?: UnitDetail["moving_attack"];
   weapon_shots?: number[];
   weapon_motions?: number[];
+  weapon_aura?: boolean;
   weapon_heal?: boolean;
 }
 
@@ -217,6 +218,10 @@ export interface UnitDetail {
   weapon_shots?: number[] | null;
   /** her weapons' attack motions (Weapon.MotionSetID -> WeaponMotionSet.AttackMotion) */
   weapon_motions?: number[] | null;
+  /** her weapon is a constant aura (bells, umbrellas): its motion's shots are pulses, not hits */
+  weapon_aura?: boolean;
+  /** shots per attack of a unit with no weapon (an ambush unit's own motion) */
+  attack_shots?: number | null;
   /** WeaponType.Heal: her shots heal allies */
   weapon_heal?: boolean | null;
   moving_attack: { id: number; raw?: RawRow; ability?: Ability; missing?: boolean } | null;

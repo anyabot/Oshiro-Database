@@ -384,6 +384,29 @@ export function motionHits(defs: EffectDefs, id: number, missile = 0): { hits: n
   return { hits, text: `attack motion #${id}: ${runs.map(run).join(", then ")} per attack` };
 }
 
+/** Attack strategies a skill switches to for continuous healing: the motion's shots are pulses, not hits. 103 (all enemies
+ *  in range) is not one: 銀箔押一ノ谷形兜 #7715 「射程内の全ての敵に4連続攻撃」 is 4 shots. */
+const AURA_STRATEGIES = new Set([104, 106]);
+
+/** How the shots of a stratagem's attack motion read for this castle girl: hits, hits or heals (a healing weapon),
+ *  or an aura's pulses (the transformed [学園]墨俣一夜城 「攻撃を行わず…継続回復」: class ability 6/3 = 106). */
+export function shotKind(u: { weapon_heal?: boolean | null; weapon_aura?: boolean; transform_into?: { weapon_aura?: boolean; ability?: { effects?: RawRow[] } | null } | null }): ShotKind {
+  const tw = u.transform_into;
+  const aura = u.weapon_aura || tw?.weapon_aura
+    || tw?.ability?.effects?.some((r) => Number(r.AbilityType) === 6 && Number(r.AbilityTypeDetail) === 3 && AURA_STRATEGIES.has(Number(r.EffectValue)));
+  return aura ? "aura" : u.weapon_heal ? "heal" : "hit";
+}
+export type ShotKind = "hit" | "heal" | "aura";
+
+/** Hits per attack of an ambush unit: its weapon's motion, else its own motion's shots; each shot hits
+ *  1 + its missile's repeats. 1 when nothing says more. */
+export function tokenHits(defs: EffectDefs, card: { weapon_motions?: number[] | null; attack_shots?: number | null; class?: object | null } | undefined): number {
+  const missile = Number((card?.class as RawRow | null | undefined)?.MissileID) || 0;
+  const m = card?.weapon_motions?.[0];
+  if (m) return motionHits(defs, m, missile)?.hits ?? 1;
+  return (card?.attack_shots ?? 1) * (1 + (defs.missile_repeat?.[missile]?.[0] ?? 0));
+}
+
 const CLASS_ABILITY: Record<number, (v: number, d: number) => string> = {
   // the registry FUN_0056d460 holds details 1-23 only: a detail-0 row matches no handler
   0: (v) => `no effect (class-ability detail 0 has no handler; value ${v})`,
@@ -470,12 +493,13 @@ const LOCATION_TARGETS: Record<number, string> = {
 };
 
 /** Context for a stratagem's rows: whether "the target" is its user and whether its field covers an area. */
-export function stratagemContext(defs: EffectDefs, s: { effect?: { row: RawRow }; field?: { field: RawRow } }): RowContext {
+export function stratagemContext(defs: EffectDefs, s: { effect?: { row: RawRow }; field?: { field: RawRow } }, shots: ShotKind = "hit"): RowContext {
   const row = s.effect?.row;
   // FieldEffectType 3: the stratagem's effects land on every unit in its area that its TargetType admits
   const fieldArea = Number(s.field?.field.FieldEffectType) === 3;
   const who = row && fieldArea ? enchantTargetName(defs, row, true) : undefined;
   return {
+    shots,
     // TargetType 2 = 自分のみ, unless a TargetSet widens it (set 1 = [2, 100]: 「自身と近接城娘が対象」)
     selfOnly: !!row && defs.labels[`etarget:${row.TargetType}`]?.jp === "自分のみ" && !row.TargetSet,
     fieldArea,
@@ -534,6 +558,8 @@ export interface RowContext {
   fieldArea?: boolean;
   /** who in that area gets it ("Cannon castle girls in the area"), from the stratagem's TargetType */
   areaWho?: string;
+  /** what the shots of a stratagem's attack motion are (shotKind) */
+  shots?: ShotKind;
 }
 
 // Side-relative target codes as enemy abilities use them, named by their own texts (strict majority):
@@ -1222,6 +1248,11 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
       if (f === "ShotMissileID") fileBag(ally, "ally"); else fileBag("Enemy hit", "enemy", `with ${ally === "Self" ? "its" : "the target's"} attacks${dur}`);
       text.push(`${ally}: ${m}`);
     }
+    // AttackMotionID: the attack motion while the stratagem lasts; its shots are the consecutive attacks of the
+    // texts (#203, 江尻城: 3連続で攻撃). A motion with one plain shot changes nothing worth a line
+    const motionId = num("AttackMotionID");
+    const motion = motionId > 0 ? motionHits(defs, motionId) : null;
+    if (motion && ctx.shots !== "aura" && !motion.text.endsWith(": 1 hit per attack")) text.push(`${ctx.fieldArea ? ally : self ? "Self" : "Target"}: ${ctx.shots === "heal" ? motion.text.replace(/\bhits?\b/g, "$& or heal").replace(/hits or heal\b/g, "hits or heals") : motion.text}${dur}`);
     // EnchantEffect columns worded from their own header names
     const bq = num("BarrierQuantity");
     if (bq) text.push(`${ally}: barrier (バリア) blocks up to ${bq} damage${dur}`);

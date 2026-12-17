@@ -18,7 +18,7 @@ import { artUrl, useArt, useStoryIndex, type ArtData } from "../story";
 import { StatSimPanel } from "../statSimPanel";
 import { UnitDotSection } from "../unitDot";
 import { combinedLines, type Fact } from "../combine";
-import { describeRow, rowBases, specialAttackAbility, stratagemContext, useEffectDefs, type EffectDefs, type RowContext, type RowKind, type Sentence } from "../effects";
+import { describeRow, motionHits, rowBases, shotKind, specialAttackAbility, stratagemContext, tokenHits, useEffectDefs, type EffectDefs, type RowContext, type RowKind, type Sentence, type ShotKind } from "../effects";
 import { groupRows, type Line } from "../group";
 import type {
   Ability, ClassBlock, FieldLink, Form, PossessionSource, RawRow, SpecialAbility, SpecialAttack, Stratagem, UnitDetail as Unit, UnitIndexEntry,
@@ -144,11 +144,11 @@ export function AbilityBlock({ label, a, kind = "ability", defs, from }: {
   );
 }
 
-function StratagemBlock({ s, defs, from }: { s: Stratagem; defs?: EffectDefs; from?: string }) {
+function StratagemBlock({ s, defs, from, shots, weaponHits = 1 }: { s: Stratagem; defs?: EffectDefs; from?: string; shots?: ShotKind; weaponHits?: number }) {
   const { data: index } = useUnits();
   const t = useT();
   // EnchantEffect.TargetType 2 = 自分のみ: the effect sets' "target" is the user herself
-  const setCtx: RowContext = defs ? stratagemContext(defs, s) : {};
+  const setCtx: RowContext = defs ? stratagemContext(defs, s, shots) : {};
   if (s.missing) {
     return <div className="ability"><div className="ability__head"><span className="ability__label">{t("stratagem")}</span><span className="ability__name">{t("notInGimmick")}</span><span className="ability__id">#{s.id}</span></div></div>;
   }
@@ -164,6 +164,8 @@ function StratagemBlock({ s, defs, from }: { s: Stratagem; defs?: EffectDefs; fr
         {s.ki != null && <span>{t("ki", { n: s.ki })}</span>}
         {s.cooldown != null && <span>{t("cooldown", { n: s.cooldown })}</span>}
         {s.stock != null && <span>{t("stock", { n: s.stock })}</span>}
+        {/* it transforms her and has no attack motion of its own: the transformed weapon's hits */}
+        {weaponHits > 1 && transforms(s) && !hasMotion(s) && <span>{t("hitsPerAttack")} {weaponHits}</span>}
       </div>
       <Text>{s.description}</Text>
       {s.guide && <p className="muted small">{s.guide}</p>}
@@ -201,6 +203,7 @@ function TokenBlock({ token, name, defs }: { token: NonNullable<Stratagem["token
     const lo = num(c, a), hi = num(c, b);
     return lo || hi ? { label, value: lo === hi || !hi ? String(lo || hi) : `${lo} → ${hi}` } : null;
   };
+  const hits = defs ? tokenHits(defs, card) : 1;
   const stats = [
     stat(t("hp"), "InitialHealth", "MaxHealth", "HealthRate"),
     stat(t("atk"), "InitialAttack", "MaxAttack", "AttackPowerRate"),
@@ -208,6 +211,7 @@ function TokenBlock({ token, name, defs }: { token: NonNullable<Stratagem["token
     stat(t("regen"), "InitialRegeneration", "MaxRegeneration", "RegenerationRate"),
     stat(t("range"), "AttackRange", "AttackRange", "AttackRangeRate"),
     num(c, "MaxTarget") ? { label: t("targets"), value: String(num(c, "MaxTarget")) } : null,
+    hits > 1 ? { label: t("hitsPerAttack"), value: String(hits) } : null,
     num(c, "BlockCount") ? { label: t("block"), value: String(num(c, "BlockCount")) } : null,
   ].filter((x): x is { label: string; value: string } => !!x);
   // its attack's own missile, when it carries something (a slow, an ailment, extra damage)
@@ -332,7 +336,7 @@ function tierViews(u: Unit): TierView[] {
   return views;
 }
 
-function FormPanel({ view, defs, general, titled }: { view: TierView; defs?: EffectDefs; general?: Ability | null; titled: boolean }) {
+function FormPanel({ view, defs, general, titled, shots, weaponHits }: { view: TierView; defs?: EffectDefs; general?: Ability | null; titled: boolean; shots?: ShotKind; weaponHits?: number }) {
   const sl = view.slots;
   const strat = sl.stratagems;
   const sa = sl.special_attack;
@@ -344,7 +348,7 @@ function FormPanel({ view, defs, general, titled }: { view: TierView; defs?: Eff
         const a = e?.[0][k] as Ability | undefined;
         return a ? <AbilityBlock key={k} label={t(label)} a={a} kind={kind} defs={defs} from={e![1]} /> : null;
       })}
-      {strat?.[0].stratagems?.map((s, i) => <StratagemBlock key={`${s.id}-${i}`} s={s} defs={defs} from={strat[1]} />)}
+      {strat?.[0].stratagems?.map((s, i) => <StratagemBlock key={`${s.id}-${i}`} s={s} defs={defs} from={strat[1]} shots={shots} weaponHits={weaponHits} />)}
       {sa?.[0].special_attack && <SpecialAttackBlock sa={sa[0].special_attack} defs={defs} from={sa[1]} />}
       {/* a general ability (汎用特技) has no text of its own: its effects are the part other texts describe, e.g.
           [雲耀]鹿児島城 「自身が敵を撃破した数に応じて特殊攻撃で与えるダメージが5%ずつ上昇」 = 100073 */}
@@ -356,8 +360,19 @@ function FormPanel({ view, defs, general, titled }: { view: TierView; defs?: Eff
   );
 }
 
+const hasMotion = (s: Stratagem) => Number(s.effect?.row.AttackMotionID) > 0;
+const transforms = (s: Stratagem) => !!(s.effect?.row.TransformEnabled || s.effect?.row.TransformEnabledCT);
+
+/** Hits per attack of the transformed state's weapon (美作一ノ瀬城: 「攻撃が2連続になり」). A stratagem with an attack
+ *  motion of its own replaces it (her 改 one: 4連続) and says its hits itself. */
+function twinHits(defs: EffectDefs, u: Unit): number {
+  const tw = u.transform_into;
+  const motion = tw?.sub_class || tw?.weapon_aura ? undefined : tw?.weapon_motions?.[0];
+  return motion ? motionHits(defs, motion)?.hits ?? 1 : 1;
+}
+
 /** A class the card can use: its weapon, class ability and a one-line stat summary. */
-function ClassSection({ label, block, defs }: { label: string; block: ClassBlock; defs?: EffectDefs }) {
+function ClassSection({ label, block, defs, hits = 1 }: { label: string; block: ClassBlock; defs?: EffectDefs; hits?: number }) {
   const c = block.class;
   const t = useT();
   return (
@@ -372,6 +387,7 @@ function ClassSection({ label, block, defs }: { label: string; block: ClassBlock
         <span>{t("thDef")} {num(c, "InitialDefense")} → {num(c, "MaxDefense")}</span>
         <span>{t("range")} {num(c, "AttackRange")}</span>
         {num(c, "MaxTarget") > 0 && <span>{t("targets")} {num(c, "MaxTarget")}</span>}
+        {hits > 1 && <span>{t("hitsPerAttack")} {hits}</span>}
         {PLACE_OF[num(c, "AttackType")] && (
           <span>{t("placement")} {t(`place_${PLACE_OF[num(c, "AttackType")]}`)}{num(c, "ShipLocationPlaceable") ? ` + ${t("place_water")}` : ""}</span>
         )}
@@ -554,7 +570,7 @@ export default function UnitDetail() {
           )}
           {view && (
             <TabPanel tab={String(view.tier)} idBase="kai">
-              <FormPanel view={view} defs={defs} general={u.general_ability} titled={views.length <= 1} />
+              <FormPanel view={view} defs={defs} general={u.general_ability} titled={views.length <= 1} shots={shotKind(u)} weaponHits={defs ? twinHits(defs, u) : 1} />
             </TabPanel>
           )}
           {u.special_ability && <Panel title={t("specialAbility")}><SpecialAbilityBlock s={u.special_ability} defs={defs} /></Panel>}
@@ -566,7 +582,7 @@ export default function UnitDetail() {
               {u.transform_into.general_ability && (
                 <AbilityBlock label={t("stratagemEffects")} a={u.transform_into.general_ability} defs={defs} />
               )}
-              {u.transform_into.main_class && <ClassSection label={t("weapon")} block={u.transform_into.main_class} defs={defs} />}
+              {u.transform_into.main_class && <ClassSection label={t("weapon")} block={u.transform_into.main_class} defs={defs} hits={defs && !u.forms.some((f) => f.stratagems?.some(hasMotion)) ? twinHits(defs, u) : 1} />}
               {u.transform_into.sub_class && <ClassSection label={t("switchWeapon")} block={u.transform_into.sub_class} defs={defs} />}
               {u.transform_into.ability && <AbilityBlock label={t("specialty")} a={u.transform_into.ability} defs={defs} />}
               {u.transform_into.ability_tiers?.map((x) => x.ability && (
