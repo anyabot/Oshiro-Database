@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { UnitNeighbors } from "@altterisk/game-hub";
 import { UNIT_LIST_KEY } from "./UnitList";
@@ -18,6 +18,7 @@ import { artUrl, useArt, useStoryIndex, type ArtData } from "../story";
 import { StatSimPanel } from "../statSimPanel";
 import { UnitDotSection } from "../unitDot";
 import { combinedLines, type Fact } from "../combine";
+import { hasMotion, transformDiff, transforms, type DiffRow } from "../transformDiff";
 import { describeRow, fieldHits, fieldShots, motionHits, rowBases, shotKind, specialAttackAbility, stratagemContext, tokenHits, useEffectDefs, type EffectDefs, type RowContext, type RowKind, type Sentence, type ShotKind } from "../effects";
 import { groupRows, type Line } from "../group";
 import type {
@@ -363,9 +364,6 @@ function FormPanel({ view, defs, general, titled, shots, weaponHits }: { view: T
   );
 }
 
-const hasMotion = (s: Stratagem) => Number(s.effect?.row.AttackMotionID) > 0;
-const transforms = (s: Stratagem) => !!(s.effect?.row.TransformEnabled || s.effect?.row.TransformEnabledCT);
-
 /** Hits per attack of the transformed state's weapon (美作一ノ瀬城: 「攻撃が2連続になり」). A stratagem with an attack
  *  motion of its own replaces it (her 改 one: 4連続) and says its hits itself. */
 function twinHits(defs: EffectDefs, u: Unit): number {
@@ -374,8 +372,49 @@ function twinHits(defs: EffectDefs, u: Unit): number {
   return motion ? motionHits(defs, motion)?.hits ?? 1 : 1;
 }
 
+/** What her transformation changes at the chosen renovation tier; what stays the same is not listed. */
+function TransformPanel({ u, id, tier, tierName, defs }: { u: Unit; id: number; tier: number; tierName?: string; defs?: EffectDefs }) {
+  const t = useT();
+  const { data: twin } = useUnit(id);
+  const d = useMemo(() => (twin && defs ? transformDiff(u, twin, tier, defs) : null), [u, twin, tier, defs]);
+  return (
+    <Panel
+      title={[t("transformedState"), tierName].filter(Boolean).join(" · ")}
+      note={withLink(t("transformNote", { what: t(u.special_ability?.raw?.Transform ? "whatSpecial" : "whatStratagem") }), <Link to={`/units/${id}`}>#{id}</Link>)}
+    >
+      {d && d.stats.length > 0 && (
+        <div className="ability__stats">
+          {d.stats.map((x) => <span key={x.label}>{t(x.label)} {x.from} → <b>{x.to}</b></span>)}
+        </div>
+      )}
+      {d && <DiffList label={t("diffAdded")} rows={d.added} kind="added" />}
+      {d && <DiffList label={t("diffRemoved")} rows={d.removed} kind="removed" />}
+      {d && !d.stats.length && !d.added.length && !d.removed.length && <p className="muted">{t("diffNone")}</p>}
+    </Panel>
+  );
+}
+
+function DiffList({ label, rows, kind }: { label: string; rows: DiffRow[]; kind: "added" | "removed" }) {
+  const t = useT();
+  if (!rows.length) return null;
+  return (
+    <div className={`oshiro-diff oshiro-diff--${kind}`}>
+      <span className="oshiro-diff__label">{kind === "added" ? "+" : "−"} {label}</span>
+      {[...new Set(rows.map((x) => x.slot))].map((slot) => {
+        const own = rows.filter((x) => x.slot === slot);
+        return (
+          <div key={slot} className="fx-list">
+            <span className="muted small">{t(slot)}</span>
+            {groupRows(own.map((x) => x.s.text)).map((l, i) => <EffectLine key={i} line={l} rows={l.rows.map((j) => own[j])} />)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** A class the card can use: its weapon, class ability and a one-line stat summary. */
-function ClassSection({ label, block, defs, hits = 1 }: { label: string; block: ClassBlock; defs?: EffectDefs; hits?: number }) {
+function ClassSection({ label, block, defs }: { label: string; block: ClassBlock; defs?: EffectDefs }) {
   const c = block.class;
   const t = useT();
   return (
@@ -390,7 +429,6 @@ function ClassSection({ label, block, defs, hits = 1 }: { label: string; block: 
         <span>{t("thDef")} {num(c, "InitialDefense")} → {num(c, "MaxDefense")}</span>
         <span>{t("range")} {num(c, "AttackRange")}</span>
         {num(c, "MaxTarget") > 0 && <span>{t("targets")} {num(c, "MaxTarget")}</span>}
-        {hits > 1 && <span>{t("hitsPerAttack")} {hits}</span>}
         {PLACE_OF[num(c, "AttackType")] && (
           <span>{t("placement")} {t(`place_${PLACE_OF[num(c, "AttackType")]}`)}{num(c, "ShipLocationPlaceable") ? ` + ${t("place_water")}` : ""}</span>
         )}
@@ -577,23 +615,7 @@ export default function UnitDetail() {
             </TabPanel>
           )}
           {u.special_ability && <Panel title={t("specialAbility")}><SpecialAbilityBlock s={u.special_ability} defs={defs} /></Panel>}
-          {u.transform_into && (
-            <Panel
-              title={t("transformedState")}
-              note={withLink(t("transformNote", { what: t(u.special_ability?.raw?.Transform ? "whatSpecial" : "whatStratagem") }), <Link to={`/units/${u.transform_into.id}`}>#{u.transform_into.id}</Link>)}
-            >
-              {u.transform_into.general_ability && (
-                <AbilityBlock label={t("stratagemEffects")} a={u.transform_into.general_ability} defs={defs} />
-              )}
-              {u.transform_into.main_class && <ClassSection label={t("weapon")} block={u.transform_into.main_class} defs={defs} hits={defs && !u.forms.some((f) => f.stratagems?.some(hasMotion)) ? twinHits(defs, u) : 1} />}
-              {u.transform_into.sub_class && <ClassSection label={t("switchWeapon")} block={u.transform_into.sub_class} defs={defs} />}
-              {u.transform_into.ability && <AbilityBlock label={t("specialty")} a={u.transform_into.ability} defs={defs} />}
-              {u.transform_into.ability_tiers?.map((x) => x.ability && (
-                <AbilityBlock key={x.tier} label={t("specialty")} a={x.ability} defs={defs} from={x.label} />
-              ))}
-              {u.transform_into.special_ability && <SpecialAbilityBlock s={u.transform_into.special_ability} defs={defs} />}
-            </Panel>
-          )}
+          {u.transform_into && <TransformPanel u={u} id={u.transform_into.id} tier={tier} tierName={views.length > 1 && view ? tierTitle(view) : undefined} defs={defs} />}
           {(u.general_ability || u.before_attack || u.moving_attack) && (
             <Panel title={t("otherAbilities")}>
               {u.general_ability && <AbilityBlock label={t("generalAbility")} a={u.general_ability} defs={defs} />}
