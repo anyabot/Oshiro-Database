@@ -638,8 +638,8 @@ export const UI = {
   mapN: { en: "map {n}", ja: "マップ {n}" },
   mapAlt: { en: "{name} map", ja: "{name} のマップ" },
   recovered: {
-    en: "Past event stage rebuilt from its map: name, multipliers and Ki unknown.",
-    ja: "過去のイベントのステージ (マップから復元): 名前・補正値・気は不明。",
+    en: "Past event stage rebuilt from its map: multipliers and Ki unknown.",
+    ja: "過去のイベントのステージ (マップから復元): 補正値・気は不明。",
   },
   recoveredEst: { en: " The multipliers below are estimated from the live Bushin of the same rank.", ja: " 下の補正値は同じランクの現行の武神から推定しています。" },
   recoveredBase: { en: " Enemy stats below are their base values.", ja: " 下の敵ステータスは基礎値です。" },

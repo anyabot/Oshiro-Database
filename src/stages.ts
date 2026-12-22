@@ -283,7 +283,7 @@ export function applyStat(base: number, mods: EnemyMod[]): number {
 export const rate = (r: number | undefined) => (r ? r / 100 : 1);
 
 /** The game's sortie-menu art, by the exe's sprite key. */
-export const sortieImage = (key: number) => `${import.meta.env.BASE_URL}sortie/${key}.webp`;
+export const sortieImage = (key: number | string) => `${import.meta.env.BASE_URL}sortie/${key}.webp`;
 
 export interface StageCategory {
   k: string; en: string; jp: string;
@@ -356,7 +356,7 @@ export function findCategory(k: string): { cat?: StageCategory; sub?: StageCateg
 export const catLabel = (c: StageCategory, lang: "en" | "ja") => (lang === "ja" ? c.jp : `${c.en} ${c.jp}`);
 
 /** data/sortie.json: QuestID -> the card the game shows beside its quest list. */
-export const useSortie = () => useJson<{ quest: Record<string, number> }>(loader, "sortie");
+export const useSortie = () => useJson<{ quest: Record<string, number | string> }>(loader, "sortie");
 
 const KANJI = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
 

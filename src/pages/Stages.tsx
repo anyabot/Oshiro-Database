@@ -183,7 +183,7 @@ const day = (d?: string) => (d ? d.slice(0, 10) : "");
 function EventSection({ title, ev, stages, live, startOpen, card }: {
   title: string; ev?: GameEvent; stages: StageEntry[]; live: boolean; startOpen: boolean;
   /** the game's card for this page, used as the thumbnail when the page itself has none */
-  card?: number;
+  card?: number | string;
 }) {
   const [open, setOpen] = useState(startOpen);
   const t = useT();
@@ -201,7 +201,13 @@ function EventSection({ title, ev, stages, live, startOpen, card }: {
           <span className="muted small">{t("nStages", { n: stages.length })}</span>
         </span>
       </button>
-      {open && <StageGrid stages={stages} />}
+      {/* Gun'yū Kakkyo: each battle has a card of its own, shown in full beside its stages */}
+      {open && (typeof card === "string" ? (
+        <div className="sortie-page oshiro-battle">
+          <img className="sortie-page__banner" src={sortieImage(card)} alt="" loading="lazy" />
+          <StageGrid stages={stages} />
+        </div>
+      ) : <StageGrid stages={stages} />)}
     </section>
   );
 }

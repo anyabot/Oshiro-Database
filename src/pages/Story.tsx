@@ -133,7 +133,7 @@ function StoryIndexPage() {
   // the card beside the list, as in the game: only when every quest shown shares it
   const quests = list.filter((it): it is QItem => it.kind === "q");
   const cards = sortie ? new Set(quests.map((it) => sortie.quest[String(it.s.id)])) : new Set();
-  const banner = !term && cards.size === 1 ? ([...cards][0] as number | undefined) : undefined;
+  const banner = !term && cards.size === 1 ? ([...cards][0] as number | string | undefined) : undefined;
   const page = sub ?? cat;
   const bg = sub?.bg ?? cat?.bg;
   return (

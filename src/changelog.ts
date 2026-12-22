@@ -32,6 +32,8 @@ export const RELEASES: Release[] = [
         "変身する城娘のページで、選択中の改築段階ごとに、変身で追加される効果となくなる効果だけを表示するようにしました。"),
       feature("Hits per attack are shown for stratagems, transformed states and ambush units.",
         "計略・変身後・伏兵の「1回の攻撃のヒット数」を表示するようにしました。"),
+      feature("Gun'yū Kakkyo lists every battle separately, each with its own name, dates and banner.",
+        "群雄割拠を合戦ごとに分け、それぞれの名前・開催期間・バナーを表示するようにしました。"),
     ],
   },
   {

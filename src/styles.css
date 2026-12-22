@@ -379,6 +379,7 @@ span.chg-innate, span.chg-singi { border-left: 0; padding-left: 0; }
 .sortie-page__list { min-width: 0; }
 .sortie-page__list .stage-grid { padding: 0; }
 .event-sec__card { width: 60px; height: 67px; object-fit: cover; object-position: top; border-radius: 4px; flex: none; }
+.oshiro-battle { padding: 0 10px 10px; }
 @media (max-width: 720px) {
   .sortie-page { grid-template-columns: 1fr; }
   .sortie-page__banner { position: static; max-width: 260px; margin: 0 auto; }
