@@ -331,6 +331,9 @@ const RULES: [RegExp, string | ((...m: string[]) => string)][] = [
   [/\bAttack attribute: (\w+)/g, (_m, a) => `攻撃属性: ${({ fire: "炎", ice: "氷", water: "水", thunder: "雷", earth: "土", wind: "風", light: "光", dark: "闇", poison: "毒", none: "無" } as Record<string, string>)[a] ?? a}`],
   // growth and per-count notes, before the trigger leads they contain
   [/\bgrows by that amount ((?:each|every) [a-z0-9. ]+?)(?= \(|,|$|\))/g, (_m, t) => `${stepJa(t)}に同量上昇`],
+  // a counted growing row: the amount comes on every Nth trigger in a row (興国寺城: 特殊攻撃で敵を3体以上撃破した時)
+  [/, once (every \d+ (?:triggers|attacks|hits|kills))(?: \(each within ([\d.]+m?s) of the last, else the count starts over\))?/g,
+    (_m, t, w) => `、${stepJa(t)}に1回${w ? ` (間隔${w.endsWith("ms") ? w.replace("ms", "ミリ秒") : w.replace("s", "秒")}以内、空くとカウントがやり直し)` : ""}`],
   [/ \(shrinks instead while Reversal \(反転化\) is on\)/g, " (反転化中は減少)"],
   // N is signed: "+5% more each hit" grows, "−10% more each trigger" keeps lowering (its stat's −10% above)
   [new RegExp(`, ([+−-])(\\d+(?:\\.\\d+)?%?) more ((?:each|every) [a-z0-9. ]+?)(?=,|$| \\()`, "g"),

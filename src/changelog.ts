@@ -22,6 +22,19 @@ const feature = (en: string, ja: string): ChangeEntry => ({ kind: "feature", tex
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-22",
+    title: { en: "Three new castle girls and what a transformation changes", ja: "新城娘3人と変身による変化" },
+    entries: [
+      unit("Ganjaku Castle", "岩石城"),
+      unit("Otomo Clan Residence", "大友氏館"),
+      unit("Kokokuji Castle", "興国寺城"),
+      feature("Castle girls who transform now show only what the transformation adds and removes, for the renovation you are viewing.",
+        "変身する城娘のページで、選択中の改築段階ごとに、変身で追加される効果となくなる効果だけを表示するようにしました。"),
+      feature("Hits per attack are shown for stratagems, transformed states and ambush units.",
+        "計略・変身後・伏兵の「1回の攻撃のヒット数」を表示するようにしました。"),
+    ],
+  },
+  {
     date: "2026-12-11",
     title: { en: "Battle sprites", ja: "戦闘ドット" },
     entries: [

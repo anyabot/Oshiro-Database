@@ -958,7 +958,18 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     // 572 with one describe ずつ/上限 growth
     const growing = kind === "ability" && r.AbilityTypeDetail === 3 && KIND_TYPES.has(Number(r.AbilityType))
       && typeof r.LimitValue === "number" && r.LimitValue !== 0;
-    if (growing) {
+    // With a count (AbilityEffectDetail N > 1) the amount comes on every Nth trigger, not on the first, and the N
+    // triggers must follow each other within DurationInMillis. 興国寺城's special attack (N 3, stock +1 up to 1,
+    // 35ms): 「特殊攻撃で敵を3体以上撃破した時､自身の特殊攻撃ゲージが最大になる」.
+    let counted = false;
+    if (growing && num("AbilityEffectDetail") > 1 && r.AbilityType !== 19 && !num("EnableReverseEffect")) {
+      const n = num("AbilityEffectDetail");
+      const noun = STEP_NOUN[Number(r.AbilityType)]?.[1] ?? "triggers";
+      const win = num("DurationInMillis") || num("EffectDuration");
+      const winText = win >= 999999 ? "" : win >= 100 ? `${fmt(win / 1000)}s` : `${win}ms`;
+      parts.push(`once every ${n} ${noun}${winText ? ` (each within ${winText} of the last, else the count starts over)` : ""}`);
+      counted = true;
+    } else if (growing) {
       const n = num("AbilityEffectDetail");
       const rev = num("EnableReverseEffect");
       const step = r.AbilityType === 19
@@ -978,7 +989,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     const loc = num("AbilityLocationType");
     if (loc && defs.labels[`location:${loc}`]) parts.push(`when on ${word(`location:${loc}`, "")} tiles`);
     else if (loc) used.delete("AbilityLocationType");
-    const ms = num("DurationInMillis") || num("EffectDuration");
+    const ms = counted ? 0 : num("DurationInMillis") || num("EffectDuration");
     // values under 0.1s never match a duration in the descriptions; they stay in the raw fields
     // under 0.1s: a status that lasts a few frames (e.g. the 0.035s Move speed −1000 of 後退させる knockback)
     if (ms >= 100) parts.push(forTime(ms));
