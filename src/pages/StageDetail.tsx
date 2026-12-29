@@ -184,16 +184,18 @@ function StageView({ stage, data, defs }: { stage: Stage; data: EnemyData; defs:
           )}
           <Panel title={t("enemies")} note={<>{t("enemiesNote", { then: active.length ? t("thenDelib") : "" })}{" "}
             <span className="chg-innate">{t("ownAbility")}</span> <span className="chg-singi">{t("fromDelib")}</span></>}>
-            <table className="hub-table hub-table--stack enemy-table">
-              <thead><tr><th>{t("enemy")}</th><th>#</th><th>{t("thHp")}</th><th>{t("thAtk")}</th><th>{t("thDef")}</th><th>{t("thMdef")}</th><th>{t("thRange")}</th><th>{t("thMove")}</th><th>{t("thAbilities")}</th></tr></thead>
-              <tbody>
-                {order.map(({ id: eid, form, depth }) => {
-                  const e = data.enemies[eid];
-                  return e ? <EnemyRow key={eid} id={eid} e={e} n={stage.counts[eid] ?? 0} r={r} active={active} data={data} defs={defs}
-                    form={form} depth={depth} unit={girlLink(e)} paths={stage.routeEvents?.[eid]} routeAb={stage.routeAbilities} /> : null;
-                })}
-              </tbody>
-            </table>
+            <div className="oshiro-enemy-scroll">
+              <table className="hub-table hub-table--stack enemy-table">
+                <thead><tr><th>{t("enemy")}</th><th>#</th><th>{t("thHp")}</th><th>{t("thAtk")}</th><th>{t("thDef")}</th><th>{t("thMdef")}</th><th>{t("thRange")}</th><th>{t("thMove")}</th><th>{t("thAbilities")}</th></tr></thead>
+                <tbody>
+                  {order.map(({ id: eid, form, depth }) => {
+                    const e = data.enemies[eid];
+                    return e ? <EnemyRow key={eid} id={eid} e={e} n={stage.counts[eid] ?? 0} r={r} active={active} data={data} defs={defs}
+                      form={form} depth={depth} unit={girlLink(e)} paths={stage.routeEvents?.[eid]} routeAb={stage.routeAbilities} /> : null;
+                  })}
+                </tbody>
+              </table>
+            </div>
           </Panel>
         </TabPanel>
       )}

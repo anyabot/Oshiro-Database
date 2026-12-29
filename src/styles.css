@@ -193,7 +193,10 @@
 .singi__enemy { color: #f7768e; border-color: #f7768e; }
 .singi__text { margin: 4px 0; white-space: pre-line; font-size: 13px; }
 .fx-plain { margin: 4px 0; padding-left: 18px; font-size: 13px; }
+.oshiro-enemy-scroll { overflow-x: auto; }
 .enemy-table td { vertical-align: top; font-variant-numeric: tabular-nums; }
+/* the name and tags wrap, so the table fits beside the sidebar */
+.oshiro-enemy-scroll td:first-child { min-width: 200px; white-space: normal; }
 .enemy-table .up { color: #f7768e; font-weight: 600; }
 .enemy-table .down { color: var(--hub-success, #3fb950); font-weight: 600; }
 .enemy-name { background: none; border: 0; padding: 0; color: var(--hub-accent); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
