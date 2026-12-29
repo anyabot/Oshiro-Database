@@ -22,6 +22,18 @@ const feature = (en: string, ja: string): ChangeEntry => ({ kind: "feature", tex
 
 export const RELEASES: Release[] = [
   {
+    date: "2026-12-29",
+    title: { en: "Five New Year castle girls and Kinoshita Tokichiro", ja: "正月の新城娘5人と木下藤吉郎" },
+    entries: [
+      unit("[New Year] Echizen-Ono Castle", "[正月]越前大野城"),
+      unit("[New Year] Nijo Palace", "[正月]二条御所"),
+      unit("[New Year] Naval Port Maizuru", "[正月]軍港 舞鶴"),
+      unit("[New Year] Hachigamine Castle", "[正月]蜂ヶ峰城"),
+      unit("[New Year] Kyoto Shinjo", "[正月]京都新城"),
+      unit("Kinoshita Tokichiro", "木下藤吉郎"),
+    ],
+  },
+  {
     date: "2026-12-22",
     title: { en: "Three new castle girls and what a transformation changes", ja: "新城娘3人と変身による変化" },
     entries: [
