@@ -1,6 +1,6 @@
 // What changes while a castle girl is transformed: her effects at a renovation tier against those of the card she
 // turns into, at the same tier. What both have is left out.
-import { describeRow, motionHits, rowBases, shotKind, specialAttackAbility, type EffectDefs, type RowKind, type Sentence } from "./effects";
+import { describeRow, motionHits, rowBases, shotKind, specialAttackAbility, specialAttackContext, type EffectDefs, type RowContext, type RowKind, type Sentence } from "./effects";
 import type { UiKey } from "./i18n";
 import type { Ability, FieldLink, Form, RawRow, Stratagem, UnitDetail } from "./types";
 
@@ -18,9 +18,9 @@ const NOISE = /stand motion|attack motion → variant|walking motion|walk-start 
 
 function effectRows(u: UnitDetail, tier: number, defs: EffectDefs): DiffRow[] {
   const out: DiffRow[] = [];
-  const add = (slot: UiKey, rows: RawRow[] | undefined, kind: RowKind = "ability", links?: Record<string, FieldLink>) => {
+  const add = (slot: UiKey, rows: RawRow[] | undefined, kind: RowKind = "ability", links?: Record<string, FieldLink>, ctx?: RowContext) => {
     const bases = rowBases(rows ?? []);
-    (rows ?? []).forEach((r, i) => out.push({ slot, r, s: describeRow(r, kind, defs, links?.[String(i)], bases[i]), link: links?.[String(i)] }));
+    (rows ?? []).forEach((r, i) => out.push({ slot, r, s: describeRow(r, kind, defs, links?.[String(i)], bases[i], ctx), link: links?.[String(i)] }));
   };
   const ability = (slot: UiKey, a: Ability | null | undefined) => {
     if (!a || a.missing) return;
@@ -30,7 +30,7 @@ function effectRows(u: UnitDetail, tier: number, defs: EffectDefs): DiffRow[] {
   ability("specialty", slotAt(u, "ability", tier));
   ability("onDefeat", slotAt(u, "defeated", tier));
   const sa = slotAt(u, "special_attack", tier);
-  if (sa?.raw) add("specialAttack", [sa.raw], "special_attack");
+  if (sa?.raw) add("specialAttack", [sa.raw], "special_attack", undefined, specialAttackContext(sa));
   ability("specialAttack", sa && specialAttackAbility(sa.raw, sa.ability));
   ability("classAbility", u.class_ability);
   ability("generalAbility", u.general_ability);
@@ -40,14 +40,17 @@ function effectRows(u: UnitDetail, tier: number, defs: EffectDefs): DiffRow[] {
   return out;
 }
 
+// the same hits played by another motion are no change
+const same = (t: string) => t.replace(/attack motion #\d+/, "attack motion");
+
 /** The rows of `a` with only the sentences `b` does not have (each sentence of `b` answers one of `a`). */
 function minus(a: DiffRow[], b: DiffRow[]): DiffRow[] {
   const left = new Map<string, number>();
-  for (const x of b) for (const t of x.s.text) left.set(t, (left.get(t) ?? 0) + 1);
+  for (const x of b) for (const t of x.s.text.map(same)) left.set(t, (left.get(t) ?? 0) + 1);
   return a.flatMap((x) => {
     const text = x.s.text.filter((t) => {
-      const n = left.get(t) ?? 0;
-      if (n) left.set(t, n - 1);
+      const n = left.get(same(t)) ?? 0;
+      if (n) left.set(same(t), n - 1);
       return !n && !NOISE.test(t);
     });
     return text.length ? [{ ...x, s: { ...x.s, text } }] : [];
@@ -75,11 +78,11 @@ export function transformDiff(u: UnitDetail, tw: UnitDetail, tier: number, defs:
   for (const [label, k] of [["hp", "Health"], ["atk", "Attack"], ["def", "Defense"], ["regen", "Regeneration"]] as const) stat(label, range(a, k), range(b, k));
   for (const [label, k] of [["range", "AttackRange"], ["targets", "MaxTarget"], ["block", "BlockCount"]] as const) stat(label, String(n(a, k)), String(n(b, k)));
   // a stratagem's own attack motion replaces the transformed weapon's; stratagems that disagree say it themselves,
-  // as does a skill with a motion of its own
+  // as does a skill with a motion of its own (a special attack's motion is not her weapon's)
   const own = new Set((slotAt(u, "stratagems", tier) ?? []).filter(transforms)
     .map((s) => (hasMotion(s) ? motionHits(defs, Number(s.effect!.row.AttackMotionID))?.hits ?? 1 : 0)));
   const from = weaponHits(u, defs), to = [...own].find(Boolean) ?? weaponHits(tw, defs);
-  const inSkill = during.some((x) => x.s.text.some((l) => l.includes("attack motion #")));
+  const inSkill = during.some((x) => x.slot !== "specialAttack" && x.s.text.some((l) => l.includes("attack motion #")));
   if (from && to && weaponHits(tw, defs) && own.size <= 1 && !inSkill) stat("hitsPerAttack", String(from), String(to));
   return { stats, added: minus(during, before), removed: minus(before, during) };
 }

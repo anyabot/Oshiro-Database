@@ -19,7 +19,7 @@ import { StatSimPanel } from "../statSimPanel";
 import { UnitDotSection } from "../unitDot";
 import { combinedLines, type Fact } from "../combine";
 import { hasMotion, transformDiff, transforms, type DiffRow } from "../transformDiff";
-import { describeRow, fieldHits, fieldShots, motionHits, rowBases, shotKind, specialAttackAbility, stratagemContext, tokenHits, useEffectDefs, type EffectDefs, type RowContext, type RowKind, type Sentence, type ShotKind } from "../effects";
+import { describeRow, fieldHits, fieldShots, motionHits, rowBases, shotKind, specialAttackAbility, specialAttackContext, stratagemContext, tokenHits, useEffectDefs, type EffectDefs, type RowContext, type RowKind, type Sentence, type ShotKind } from "../effects";
 import { groupRows, type Line } from "../group";
 import type {
   Ability, ClassBlock, FieldLink, Form, PossessionSource, RawRow, SpecialAbility, SpecialAttack, Stratagem, UnitDetail as Unit, UnitIndexEntry,
@@ -272,7 +272,7 @@ function SpecialAttackBlock({ sa, defs, from, label }: { sa: SpecialAttack; defs
         <span className="ability__id">#{sa.id}</span>
       </div>
       <Text>{sa.ability?.description}</Text>
-      {sa.raw && <EffectList title="SpecialAttack row" rows={[sa.raw]} kind="special_attack" defs={defs} />}
+      {sa.raw && <EffectList title="SpecialAttack row" rows={[sa.raw]} kind="special_attack" defs={defs} ctx={specialAttackContext(sa)} />}
       {sa.ability?.effects && <EffectList title="effect rows" rows={specialAttackAbility(sa.raw, sa.ability)!.effects!} kind="ability" defs={defs} />}
     </div>
   );

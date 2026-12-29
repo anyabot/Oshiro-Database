@@ -35,6 +35,8 @@ export interface EffectDefs {
   quest_types?: Record<string, string[]>;
   /** class ability 6 motions: per shot of one attack [damage %, area around the target (0 = target only)] */
   motion_shots?: Record<string, [number, number, number][]>;
+  /** Missile.atb NoDamage without a DealDamageEffectID: shots of attack motions that only carry an ailment or a debuff */
+  missile_no_damage?: number[];
   /** AbilityText names of the abilities class ability 6/7 activates. */
   ability_names?: Record<string, string>;
   labels: Record<string, MinedLabel>;
@@ -365,18 +367,21 @@ const MOVE_MODE: Record<number, string> = {
 };
 const moveMode = (d: number) => (d ? `, ${MOVE_MODE[d] ?? `move mode ${d}`}` : "");
 /** An attack motion's shots (effects.json motion_shots: [damage %, area, MissileID]) as runs of equal shots,
- *  each shot hitting 1 + its missile's DamageRepeatNum times (MissileID 0 = the attacker's own `missile`). */
+ *  each shot hitting 1 + its missile's DamageRepeatNum times (MissileID 0 = the attacker's own `missile`). Shots
+ *  that deal no damage are not hits. */
 export function motionHits(defs: EffectDefs, id: number, missile = 0): { hits: number; text: string } | null {
   const shots = defs.motion_shots?.[id];
   if (!shots) return null;
   const runs: { n: number; r: number; a: number; h: number }[] = [];
   let hits = 0;
   for (const [r, a, m] of shots) {
+    if (defs.missile_no_damage?.includes(m || missile)) continue;
     const h = 1 + (defs.missile_repeat?.[m || missile]?.[0] ?? 0);
     hits += h;
     const last = runs[runs.length - 1];
     if (last && last.r === r && last.a === a && last.h === h) last.n += 1; else runs.push({ n: 1, r, a, h });
   }
+  if (!hits) return null;
   const run = ({ n, r, a, h }: { n: number; r: number; a: number; h: number }) => {
     const k = n * h;
     return `${k} hit${k > 1 ? "s" : ""}${r !== 100 ? ` at ×${r / 100}` : ""}${a ? ` + splash ${a} around the target` : ""}`;
@@ -397,6 +402,15 @@ export function shotKind(u: { weapon_heal?: boolean | null; weapon_aura?: boolea
   return aura ? "aura" : u.weapon_heal ? "heal" : "hit";
 }
 export type ShotKind = "hit" | "heal" | "aura";
+/** A motion's sentence for shots that may heal: "3 hits or heals per attack". */
+const shotText = (text: string, shots?: ShotKind) =>
+  shots === "heal" ? text.replace(/\bhits?\b/g, "$& or heal").replace(/hits or heal\b/g, "hits or heals") : text;
+
+/** The context of a SpecialAttack row: whether its shots heal, as its text says (「3連続で回復を行い」, not 「回復を行わず」);
+ *  no table marks heal shots. */
+export function specialAttackContext(sa: { ability?: { description?: string } | null }): RowContext {
+  return { shots: /回復を行(?!わ)/.test(sa.ability?.description ?? "") ? "heal" : "hit" };
+}
 
 // what only moves or draws a field's missile: two rows that differ in nothing else are the same hit again
 const FIELD_LOOKS = new Set(["PatternID", "DotRate", "Speed", "XOffset", "YOffset", "MaxHeight", "HitEffect", "DamageDelayMillis"]);
@@ -582,7 +596,7 @@ export interface RowContext {
   fieldArea?: boolean;
   /** who in that area gets it ("Cannon castle girls in the area"), from the stratagem's TargetType */
   areaWho?: string;
-  /** what the shots of a stratagem's attack motion are (shotKind) */
+  /** what the shots of a stratagem's or special attack's attack motion are (shotKind, specialAttackContext) */
   shots?: ShotKind;
 }
 
@@ -1261,6 +1275,9 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
       const id = num(f);
       if (id) { const m = missile(id); fileBag("Enemy hit", "enemy", "special attack"); text.push(`Special attack ${m}`); }
     }
+    // AttackMotionID: the motion's shots are the 「N連続攻撃」 of its text (#7751: 5 shots). A missile that repeats says so above
+    const motion = motionHits(defs, num("AttackMotionID"), num("MissileID"));
+    if (motion && motion.hits > 1) text.push(`Special attack: ${shotText(motion.text, ctx.shots)}`);
   } else if (kind === "enchant") {
     const secs = num("DurationInSeconds");
     const dur = secs ? `, for ${fmt(secs)}s` : "";
@@ -1290,7 +1307,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     // texts (#203, 江尻城: 3連続で攻撃). A motion with one plain shot changes nothing worth a line
     const motionId = num("AttackMotionID");
     const motion = motionId > 0 ? motionHits(defs, motionId) : null;
-    if (motion && ctx.shots !== "aura" && !motion.text.endsWith(": 1 hit per attack")) text.push(`${ctx.fieldArea ? ally : self ? "Self" : "Target"}: ${ctx.shots === "heal" ? motion.text.replace(/\bhits?\b/g, "$& or heal").replace(/hits or heal\b/g, "hits or heals") : motion.text}${dur}`);
+    if (motion && ctx.shots !== "aura" && !motion.text.endsWith(": 1 hit per attack")) text.push(`${ctx.fieldArea ? ally : self ? "Self" : "Target"}: ${shotText(motion.text, ctx.shots)}${dur}`);
     // EnchantEffect columns worded from their own header names
     const bq = num("BarrierQuantity");
     if (bq) text.push(`${ally}: barrier (バリア) blocks up to ${bq} damage${dur}`);
