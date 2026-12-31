@@ -385,7 +385,11 @@ const RULES: [RegExp, string | ((...m: string[]) => string)][] = [
   [/\bactivates on giantification \(巨大化時発動\)/g, "巨大化時発動"],
   [/\bno giantification scaling \(変位補正無効\)/g, "変位補正無効"],
   [/\bper giantification\b/g, "巨大化毎"],
-  [new RegExp(`\\bat giantification stage (\\d+)`, "g"), "巨大化段階$1"],
+  [new RegExp(`(?:, |(?<=\\)) )?\\bat giantification stage (\\d+)( or higher| or lower)?`, "g"), (m, n, more) => `${m.startsWith("at") ? "" : "、"}巨大化段階${n}${more === " or higher" ? "以上" : more === " or lower" ? "以下" : ""}`],
+  // "damage ×2 (direct-hit bonus 200% in place of its own 100%)"
+  [new RegExp(`\\bspecial attack damage ×(${N})`, "g"), "特殊攻撃のダメージ×$1"],
+  [new RegExp(`\\bdamage ×(${N})(?= \\(direct-hit bonus)`, "g"), "ダメージ×$1"],
+  [new RegExp(`\\(direct-hit bonus (${N}%)(?: in place of its own (${N}%))?\\)`, "g"), (_m, n, own) => `(直撃ボーナス${n}${own ? `、元の${own}と置き換え` : ""})`],
   [/\bwhen on water tiles\b/g, "水上マス配置時"],
   [new RegExp(`\\bwhile blocking (≥|≤|>|<) (${N})`, "g"), (_m, op, n) => `足止め数${n}${CMP[op]}の間`],
   [new RegExp(`(?:, | )?\\bwhile own (ステータス\\d+|${STAT}) (≥|≤|>|<|=) (${N}%?)`, "g"), (_m, stat, op, n) => `、自身の${words(stat)}が${n}${CMP[op]}の間`],

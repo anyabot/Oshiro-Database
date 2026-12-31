@@ -412,6 +412,15 @@ export function specialAttackContext(sa: { ability?: { description?: string } | 
   return { shots: /回復を行(?!わ)/.test(sa.ability?.description ?? "") ? "heal" : "hit" };
 }
 
+/** The direct-hit bonus her special attack already has: its own rows, else an always-on one of hers; 0 when neither
+ *  has any. Rows for max giantification only are left out: the raised value is the same upgrade listed twice. */
+export function specialAttackBonus(sa: { ability?: { effects?: RawRow[] } | null } | null | undefined, ...always: ({ effects?: RawRow[] } | null | undefined)[]): number | undefined {
+  if (!sa) return undefined;
+  const of = (rows: RawRow[] | undefined) => (rows ?? []).filter((r) => r.StatusModifierType === 91 && !r.GrowUpLimitOnly).map((r) => Number(r.EffectValue) || 0);
+  const own = of(sa.ability?.effects);
+  return Math.max(...(own.length ? own : always.flatMap((a) => of(a?.effects))), 0);
+}
+
 // what only moves or draws a field's missile: two rows that differ in nothing else are the same hit again
 const FIELD_LOOKS = new Set(["PatternID", "DotRate", "Speed", "XOffset", "YOffset", "MaxHeight", "HitEffect", "DamageDelayMillis"]);
 
@@ -596,6 +605,8 @@ export interface RowContext {
   fieldArea?: boolean;
   /** who in that area gets it ("Cannon castle girls in the area"), from the stratagem's TargetType */
   areaWho?: string;
+  /** the direct-hit bonus her special attack already has, 0 = none (specialAttackBonus) */
+  specialBonus?: number;
   /** what the shots of a stratagem's or special attack's attack motion are (shotKind, specialAttackContext) */
   shots?: ShotKind;
 }
@@ -842,6 +853,18 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
   const ccName = (cc: number): string =>
     defs.labels[`cc:${cc}`] ? word(`cc:${cc}`, "") : CC_TEXT[cc] ?? `crowd control ${cc}`;
 
+  /** A direct-hit bonus (status 212) keeps only its strongest value, so for the special attack it takes the place of the
+   *  one that attack already has: damage × new / own. Every text agrees (200 over 100 「特殊攻撃ダメージが2倍」, 840 over
+   *  600 「1.4倍」, 340 over 200 「1.7倍」); with none of its own the new value counts whole (140 「1.4倍」). A lower
+   *  value changes nothing there: worded as the plain bonus. */
+  const specialDamage = (v: number, lead = ""): string | null => {
+    const own = ctx.specialBonus;
+    if (own == null || v <= (own || 100)) return null;
+    const x = `×${fmt(v / (own || 100))}`;
+    last = { key: "status:212", dir: "+", unit: "%", v, stack: "doesn't stack", note: `special attack damage ${x}` };
+    return `${lead}damage ${x} (direct-hit bonus ${v}%${own ? ` in place of its own ${own}%` : ""}), doesn't stack`;
+  };
+
   /** AttackBonusStatusEffect: damage × v% while a status passes a test. ReferenceSenderUnit 1 tests the
    *  attacker's own status (its texts: 攻撃が10000以上の時, 耐久が高い程), else the enemy hit (攻撃が300以下の敵,
    *  防御0の敵); ValueType 2 = % of the maximum (耐久50%以上の敵), 1 = the value itself. */
@@ -855,7 +878,11 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     // while it can't be targeted
     const isState = defs.labels[`statuskind:${b.StatusType}`]?.jp === "bool" && Number(b.ConditionValue) === 1
       && op === "≥";
-    const cond = always ? ""
+    // 10302 = the giantification stage (0 when deployed)
+    const stage = Number(b.StatusType) === 10302 && b.ReferenceSenderUnit;
+    const at = Number(b.ConditionValue) || 0;
+    const cond = always || (stage && op === "≥" && !at) ? ""
+      : stage ? `at giantification stage ${at}${op === "≥" ? " or higher" : op === "≤" && at ? " or lower" : ""}`
       : isState ? stateCondition(stat, !!b.ReferenceSenderUnit)
       : b.ReferenceSenderUnit ? `while own ${stat} ${op} ${val}` : `against enemies with ${stat} ${op} ${val}`;
     // an AttackBonus row is its own damage multiplier, not an OnGiveDamage (与ダメージ) modifier: ranked
@@ -889,6 +916,8 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     //   19 時間経過で徐々に (the 1 s timer of AbilityType 19): 52 range
     const smtTrigger = UNIT_EFFECT_TRIGGER[type];
     if (smtTrigger && defs.smt[actual]) {
+      const special = type === 14 && actual === 91 ? specialDamage(v, `${smtTrigger}, `) : null;
+      if (special) return special;
       const m = modifier(actual, v);
       // one colon per sentence: "each attack it makes, attacks lose direct-hit bonus"
       const body = m.replace(/^(attacks gain|attacks lose|attack properties set to): /, "$1 ");
@@ -1183,7 +1212,10 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
       text.push(`${lead}${body}${perGrowUp}${tl}`);
     } else if (smt) {
       const how = at > 1 && !trigger && at !== 22 && !(at === 19 && atd === 3) ? ` (ability type ${at}${atd ? `/${atd}` : ""})` : "";
-      const m = modifier(smt, v), tl = tail();
+      // type 14 rows are the special attack's alone (their lead says so); type 1 rows count for it too
+      const special = smt === 91 && r.AbilityTargetType === 2 && (at === 14 || (at === 1 && ctx.specialBonus))
+        ? specialDamage(v, at === 1 ? "special attack " : "") : null;
+      const m = special ?? modifier(smt, v), tl = tail();
       // an unnamed ability type: its trigger is unknown, so it isn't ranked
       if (how) last = null;
       file(tl, perGrowUp.slice(2));
@@ -1389,7 +1421,10 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
       per = c ? `, ${c}` : "";
     } else if (dt && defs.labels[`setdetail:${dt}`]) per = `, ${word(`setdetail:${dt}`, "")}`;
     else if (dt) { used.delete("EffectDetailType"); used.delete("EffectDetailValue"); }
-    let resolved = unitEffect(et, v);
+    // a plain bonus on herself counts for her special attack too (250 over 100 「特殊攻撃で与えるダメージ2.5倍」)
+    const [ueKind, ueActual] = defs.unit_effect[et] ?? [];
+    let resolved = (ueKind === 1 && ueActual === 91 && subject === "Self" && ctx.specialBonus ? specialDamage(v, "special attack ") : null)
+      ?? unitEffect(et, v);
     if (resolved == null) { resolved = `${word(key, `effect ${et}`)} ${amountFor(key, v)}`; labelFact(key, v); }
     const lim = typeof r.LimitValue === "number" ? r.LimitValue : 0;
     if (lim > 0 && ((dt === 3) || PER_COUNT.has(dt))) rowMax = lim;

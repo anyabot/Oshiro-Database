@@ -1,6 +1,6 @@
 // What changes while a castle girl is transformed: her effects at a renovation tier against those of the card she
 // turns into, at the same tier. What both have is left out.
-import { describeRow, motionHits, rowBases, shotKind, specialAttackAbility, specialAttackContext, type EffectDefs, type RowContext, type RowKind, type Sentence } from "./effects";
+import { describeRow, motionHits, rowBases, shotKind, specialAttackAbility, specialAttackBonus, specialAttackContext, type EffectDefs, type RowContext, type RowKind, type Sentence } from "./effects";
 import type { UiKey } from "./i18n";
 import type { Ability, FieldLink, Form, RawRow, Stratagem, UnitDetail } from "./types";
 
@@ -22,14 +22,14 @@ function effectRows(u: UnitDetail, tier: number, defs: EffectDefs): DiffRow[] {
     const bases = rowBases(rows ?? []);
     (rows ?? []).forEach((r, i) => out.push({ slot, r, s: describeRow(r, kind, defs, links?.[String(i)], bases[i], ctx), link: links?.[String(i)] }));
   };
-  const ability = (slot: UiKey, a: Ability | null | undefined) => {
+  const ability = (slot: UiKey, a: Ability | null | undefined, ctx?: RowContext) => {
     if (!a || a.missing) return;
-    add(slot, a.effects, "ability", a.field_links);
+    add(slot, a.effects, "ability", a.field_links, ctx);
     for (const sub of Object.values(a.activates ?? {})) ability(slot, sub);
   };
-  ability("specialty", slotAt(u, "ability", tier));
-  ability("onDefeat", slotAt(u, "defeated", tier));
   const sa = slotAt(u, "special_attack", tier);
+  ability("specialty", slotAt(u, "ability", tier), { specialBonus: specialAttackBonus(sa, u.general_ability) });
+  ability("onDefeat", slotAt(u, "defeated", tier));
   if (sa?.raw) add("specialAttack", [sa.raw], "special_attack", undefined, specialAttackContext(sa));
   ability("specialAttack", sa && specialAttackAbility(sa.raw, sa.ability));
   ability("classAbility", u.class_ability);

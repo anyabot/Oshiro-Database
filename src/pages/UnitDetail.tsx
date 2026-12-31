@@ -19,7 +19,7 @@ import { StatSimPanel } from "../statSimPanel";
 import { UnitDotSection } from "../unitDot";
 import { combinedLines, type Fact } from "../combine";
 import { hasMotion, transformDiff, transforms, type DiffRow } from "../transformDiff";
-import { describeRow, fieldHits, fieldShots, motionHits, rowBases, shotKind, specialAttackAbility, specialAttackContext, stratagemContext, tokenHits, useEffectDefs, type EffectDefs, type RowContext, type RowKind, type Sentence, type ShotKind } from "../effects";
+import { describeRow, fieldHits, fieldShots, motionHits, rowBases, shotKind, specialAttackAbility, specialAttackBonus, specialAttackContext, stratagemContext, tokenHits, useEffectDefs, type EffectDefs, type RowContext, type RowKind, type Sentence, type ShotKind } from "../effects";
 import { groupRows, type Line } from "../group";
 import type {
   Ability, ClassBlock, FieldLink, Form, PossessionSource, RawRow, SpecialAbility, SpecialAttack, Stratagem, UnitDetail as Unit, UnitIndexEntry,
@@ -123,8 +123,8 @@ function Text({ children }: { children?: string | null }) {
   return children ? <p className="game-text">{children}</p> : null;
 }
 
-export function AbilityBlock({ label, a, kind = "ability", defs, from }: {
-  label: string; a: Ability; kind?: RowKind; defs?: EffectDefs; from?: string;
+export function AbilityBlock({ label, a, kind = "ability", defs, from, ctx }: {
+  label: string; a: Ability; kind?: RowKind; defs?: EffectDefs; from?: string; ctx?: RowContext;
 }) {
   const t = useT();
   return (
@@ -136,7 +136,7 @@ export function AbilityBlock({ label, a, kind = "ability", defs, from }: {
         <span className="ability__id">#{a.id}</span>
       </div>
       <Text>{a.description}</Text>
-      {a.effects && <EffectList title="effect rows" rows={a.effects} kind={kind} defs={defs} links={a.field_links} />}
+      {a.effects && <EffectList title="effect rows" rows={a.effects} kind={kind} defs={defs} links={a.field_links} ctx={ctx} />}
       {/* class-ability 6/7 rows: the abilities they activate, with their own rows */}
       {Object.values(a.activates ?? {}).map((sub) => (
         <div key={sub.id} className="nested"><AbilityBlock label={t("activatedAbility")} a={sub} defs={defs} /></div>
@@ -145,11 +145,11 @@ export function AbilityBlock({ label, a, kind = "ability", defs, from }: {
   );
 }
 
-function StratagemBlock({ s, defs, from, shots, weaponHits = 1 }: { s: Stratagem; defs?: EffectDefs; from?: string; shots?: ShotKind; weaponHits?: number }) {
+function StratagemBlock({ s, defs, from, shots, weaponHits = 1, specialBonus }: { s: Stratagem; defs?: EffectDefs; from?: string; shots?: ShotKind; weaponHits?: number; specialBonus?: number }) {
   const { data: index } = useUnits();
   const t = useT();
   // EnchantEffect.TargetType 2 = 自分のみ: the effect sets' "target" is the user herself
-  const setCtx: RowContext = defs ? stratagemContext(defs, s, shots) : {};
+  const setCtx: RowContext = defs ? { ...stratagemContext(defs, s, shots), specialBonus } : {};
   if (s.missing) {
     return <div className="ability"><div className="ability__head"><span className="ability__label">{t("stratagem")}</span><span className="ability__name">{t("notInGimmick")}</span><span className="ability__id">#{s.id}</span></div></div>;
   }
@@ -345,14 +345,15 @@ function FormPanel({ view, defs, general, titled, shots, weaponHits }: { view: T
   const strat = sl.stratagems;
   const sa = sl.special_attack;
   const t = useT();
+  const specialBonus = specialAttackBonus(sa?.[0].special_attack, general);
   return (
     <Panel title={titled ? tierTitle(view) : undefined}>
       {SLOT_LABELS.map(([k, label, kind]) => {
         const e = sl[k];
         const a = e?.[0][k] as Ability | undefined;
-        return a ? <AbilityBlock key={k} label={t(label)} a={a} kind={kind} defs={defs} from={e![1]} /> : null;
+        return a ? <AbilityBlock key={k} label={t(label)} a={a} kind={kind} defs={defs} from={e![1]} ctx={k === "ability" ? { specialBonus } : undefined} /> : null;
       })}
-      {strat?.[0].stratagems?.map((s, i) => <StratagemBlock key={`${s.id}-${i}`} s={s} defs={defs} from={strat[1]} shots={shots} weaponHits={weaponHits} />)}
+      {strat?.[0].stratagems?.map((s, i) => <StratagemBlock key={`${s.id}-${i}`} s={s} defs={defs} from={strat[1]} shots={shots} weaponHits={weaponHits} specialBonus={specialBonus} />)}
       {sa?.[0].special_attack && <SpecialAttackBlock sa={sa[0].special_attack} defs={defs} from={sa[1]} />}
       {/* a general ability (汎用特技) has no text of its own: its effects are the part other texts describe, e.g.
           [雲耀]鹿児島城 「自身が敵を撃破した数に応じて特殊攻撃で与えるダメージが5%ずつ上昇」 = 100073 */}
