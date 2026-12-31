@@ -67,7 +67,7 @@ const PHRASES: Record<string, string> = {
   "recoil per attack (% of own max hp)": "攻撃時自傷(最大耐久%)", "heal (% of max hp)": "最大耐久の%回復",
   "max hp gauges": "最大耐久ゲージ", "hp gauges": "耐久ゲージ", "special gauge gain when hit (flat cut)": "被攻撃時の特殊攻撃ゲージ蓄積量(固定値)",
   "deploy ki (flat)": "配置気(固定値)", "ki over time": "時間経過の気", "per second": "毎秒", "weather immunity": "天候無効",
-  "all weather": "全天候", "crowd-control immunity": "状態異常無効", "damage immunity": "ダメージ無効",
+  "all weather": "全天候", "crowd-control immunity": "状態異常無効", "damage immunity": "ダメージ無効", "hit visuals hidden": "被弾エフェクト非表示", "blocking buildings": "足止め用の建造物",
   // states and attributes
   paralysis: "麻痺", darkness: "暗闇", confusion: "混乱", burn: "火傷", "deadly poison": "猛毒", freeze: "氷結",
   despair: "絶望", submission: "服従", silence: "沈黙", hope: "希望", downpour: "暴雨", "heavy snow": "豪雪",
@@ -310,7 +310,7 @@ const RULES: [RegExp, string | ((...m: string[]) => string)][] = [
   [/\bturns into its alternate form \(its twin card\)/g, "別形態に変化"],
   [/\bturns into its alternate form \(card #(\d+)\)/g, "別形態 (カード#$1) に変化"],
   [/\bcan also be placed on melee tiles \(近接マス配置可能\)/g, "近接マスにも配置可能"],
-  [/ \(always set by movement abilities; its effect isn't traced\)/g, " (移動能力と共に設定; 効果は未解明)"],
+  [/\bwhen it moves, the boat it stands on stays behind \(追従不可; not on a moving attack or a Gunboat\)/gi, "移動時、乗っている舟は追従しない (移動攻撃時と砲撃舟を除く)"],
   [/\bbarrier \(バリア\) blocks up to (\d+) damage/g, "バリア: $1ダメージまで防ぐ"],
   [/\bbarrier \(from (.+?)\): blocks (\S+) of the damage/g, (_m, who, n) => `バリア (${receiverJa(who)}から): ダメージの${n}を防ぐ`],
   [/\bbarrier: blocks (\S+) of the damage/g, "バリア: ダメージの$1を防ぐ"],
@@ -369,7 +369,7 @@ const RULES: [RegExp, string | ((...m: string[]) => string)][] = [
   [/\bwith its special attack, /g, "特殊攻撃時\u0005"],
   [/\bevery second, /g, "毎秒\u0005"],
   [/\bwhile blocked \(足止め時\), /g, "足止め時\u0005"],
-  [/\bwhile blocking \(足止め時\), /g, "足止め時\u0005"],
+  [/\bwhile blocking \(足止め時\)(, )?/gi, (_m, c) => (c ? "足止め時\u0005" : "足止め時")],
   // notes
   [/(^|, )doesn't stack\b/g, "$1重複不可"],
   [/(^|, )stacks\b/g, "$1重複可"],

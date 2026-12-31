@@ -292,11 +292,6 @@ const CC_TEXT: Record<number, string> = { 7: "constant HP loss (耐久減少)", 
 // Statuses no exe evidence names, named by their rows' texts: 108 = redeploy time extension
 // (真・佐竹義重[爆焔] 「再配置時間延長効果を与える」; deliberations 1542/1561/1600 「再配置時間を(大幅)延長」)
 const STATUS_TEXT: Record<number, string> = { 108: "Redeploy time extension (再配置時間延長)" };
-/** Undecoded statuses: what the data does show, after the raw code. */
-const STATUS_NOTE: Record<number, string> = {
-  // all 22 rows sit in movement abilities, next to their move rows and move Ki cut; no reader found in the exe
-  402: " (always set by movement abilities; its effect isn't traced)",
-};
 
 /** "for 20s", or "for the rest of the battle" for the 999999.999 s the data uses as forever. */
 // 999999.999 s and 999.999 s are both the data's "forever" (the 999.999 s ones are 撤退大破まで永続 effects)
@@ -812,7 +807,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     else if (expr === 3) {
       amount = `set to ${v}${pctStatus ? "%" : ""}`;
       // a stat set to 0 is the whole stat gone (「防御が0になる」): ranked as −100%; other sets as their own kind
-      // (only named statuses: an unnamed one such as 402, set by every movement ability, has no traced effect)
+      // (only named statuses)
       if (defs.labels[`status:${status}`] || STATUS_TEXT[status]) {
         last = v === 0 ? { key: `status:${status}`, dir: "-", unit: "%", v: 100, note: "set to 0" }
           : { key: `status:${status}`, dir: "=", unit: vt === 2 || vt === 4 || pctStatus ? "%" : "", v };
@@ -846,7 +841,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
         : w?.unit === "倍" ? (w.form === "mul" ? v / 100 : dir === "-" ? 1 - v / 100 : 1 + v / 100) : v;
       last = { key: `status:${status}`, dir: dir as "+" | "-", unit, v: val, ...(stack ? { stack } : {}) };
     }
-    return `${statName} ${amount}${stack ? `, ${stack}` : ""}${STATUS_NOTE[status] ?? ""}`;
+    return `${statName} ${amount}${stack ? `, ${stack}` : ""}`;
   };
 
   /** 状態異常 name of a CrowdControlType (Gimmick guide links), else its number. */
@@ -1222,8 +1217,9 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
       text.push(`${lead}${m}${perGrowUp}${tl}${how}`);
     } else {
       const key = `abilitytype:${at}/${atd}`;
-      // AbilityType 1 with no modifier, no unit effect and no value does nothing (placeholder rows)
-      if (at === 1 && !atd && !v) { text.push(`${lead}no effect (an empty row in the data)${tail()}`); return finish(); }
+      // AbilityType 1 with no modifier, no unit effect and no value does nothing (placeholder rows), and so does a
+      // row without any ability type (権現様の祟り, マウンドの蟠竜)
+      if (at <= 1 && !atd && !v) { text.push(`${lead || "Self: "}no effect (an empty row in the data)${tail()}`); return finish(); }
       const body = `${word(key, `ability type ${at}/${atd}`)} ${amountFor(key, v)}`, tl = tail();
       labelFact(key, v);
       file(tl, perGrowUp.slice(2));

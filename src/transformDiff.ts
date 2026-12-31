@@ -14,7 +14,7 @@ const slotAt = <K extends keyof Form>(u: UnitDetail, k: K, tier: number): Form[K
   [...u.forms].filter((f) => f.tier <= tier && f[k]).sort((a, b) => b.tier - a.tier)[0]?.[k];
 
 // sentences about how she is drawn, or that say nothing: no change worth a line
-const NOISE = /stand motion|attack motion → variant|walking motion|walk-start motion|walk-end motion|visual effect #|plays voice|battle motion set|attack method \(|stat 402|\(no extra effects\)/;
+const NOISE = /stand motion|attack motion → variant|walking motion|walk-start motion|walk-end motion|visual effect #|plays voice|battle motion set|attack method \(|\(no extra effects\)/;
 
 function effectRows(u: UnitDetail, tier: number, defs: EffectDefs): DiffRow[] {
   const out: DiffRow[] = [];
