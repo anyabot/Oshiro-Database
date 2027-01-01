@@ -1,15 +1,14 @@
-// Castle girl stats at a level / renovation / giantification, as the game computes them (decoded from the exe;
-// growth.json):
-//   corrections  Card *Correction + RenovationType points (FUN_00589d40): 改 -> effective ★ = ★+1 (max 8),
+// Castle girl stats at a level / renovation / giantification, as the game computes them (growth.json):
+//   corrections  Card *Correction + RenovationType points: 改 -> effective ★ = ★+1 (max 8),
 //                ★1-3 Low / ★4+ High points; 改壱 -> ★9, High points. Regeneration gets no renovation points.
-//   base         ((Max − Initial) × Lv / Class.MaxLevel + Initial) × correction / 100, integer (FUN_0058a430);
+//   base         ((Max − Initial) × Lv / Class.MaxLevel + Initial) × correction / 100, integer;
 //                Lv ≥ 126: × (1 + ExtraUnitLevel % / 100)
-//   always       the tier's always ability (HP/ATK/DEF %, range flat) applies next (FUN_00588920 order)
-//   giantify     grade g: X += X × rate / 100, rate = (100g / 5) × GrowUp % / 100 (FUN_00abae50);
+//   always       the tier's always ability (HP/ATK/DEF %, range flat) applies next
+//   giantify     grade g: X += X × rate / 100, rate = (100g / 5) × GrowUp % / 100;
 //                Card.GrowUpLimitType ≥ 1000 uses GrowUpSpecial's per-grade % instead
-//   level cap    min(Rarity[effective ★].LevelCap, Class.MaxLevel) + 10 per limit break, max 150 (FUN_00ab7660)
-//   cost         Class.Cost + 2 when the tier has a stratagem (+1 once renovated) (FUN_00587960)
-//   giantify Ki  cost × GrowUpConfig.KiConsumeRate(g) / 100, + cost again for the last grade (最大化) (FUN_004fa5f0)
+//   level cap    min(Rarity[effective ★].LevelCap, Class.MaxLevel) + 10 per limit break, max 150
+//   cost         Class.Cost + 2 when the tier has a stratagem (+1 once renovated)
+//   giantify Ki  cost × GrowUpConfig.KiConsumeRate(g) / 100, + cost again for the last grade (最大化)
 import { createJsonLoader, useJson } from "@altterisk/game-hub/data";
 import type { RawRow } from "./types";
 
@@ -99,7 +98,7 @@ export function giantKi(g: Growth, card: RawRow, cost: number, reno: Reno, cut =
 
 export interface SimResult {
   hp: number; atk: number; def: number; regen: number; range: number;
-  /** deploy Ki (配置気, after 潜在 cuts) and the giantify base cost (without them, FUN_00587960 param 4 = 0) */
+  /** deploy Ki (配置気, after 潜在 cuts) and the giantify base cost (without them) */
   cost: number; giantBase: number; giantCut: number; atkSpeed: number;
   cap: number; maxGrade: number; rarity: number;
   corrections: { hp: number; atk: number; def: number; regen: number };

@@ -83,13 +83,11 @@ export function fmtAmount(k: string, v: number): string {
   return `${dir === "+" ? "+" : "−"}${fmtNum(v)}${unit === "s" ? "s" : unit}`;
 }
 /** The group a slot's effects are applied in. A stat = base + equipment stats (flat), then groups 1..9 in order
- *  (exe FUN_005472b0), each on the value the previous one left; inside a group plain % changes of one stat keep only
- *  the strongest increase and decrease (FUN_00547bc0), then flat values are added. Every function that adds stat
- *  modifiers to a set (14 in the exe) has a fixed group: 1 equipment abilities (trace: Seven Branch Sword x1.07),
- *  2 formation skills (FUN_0044ad10 -> OrganizedAbilityID getter FUN_00ab7d90, context 2; trace: Edo +100, Kagoshima
- *  Kyushu +70), 3 possession (PossessedAbilityID getter -> context 3), 7 giantification, 8 everything registered when a
- *  unit acts: skills, class abilities, on-defeat, ambush units (router type-1 handler FUN_00af8580 sets 8), stratagems,
- *  special abilities, special attacks and shot debuffs (missile builder FUN_004994c0, 8). */
+ *  each on the value the previous one left; inside a group plain % changes of one stat keep only the strongest
+ *  increase and decrease, then flat values are added. Every source of stat modifiers has a fixed group:
+ *  1 equipment abilities (e.g. Seven Branch Sword x1.07), 2 formation skills (Edo +100, Kagoshima Kyushu +70),
+ *  3 possession, 7 giantification, 8 everything registered when a unit acts: skills, class abilities, on-defeat,
+ *  ambush units, stratagems, special abilities, special attacks and shot debuffs. */
 export type Layer = "equipment" | "formation" | "possession" | "main";
 export const layerOf = (sl: string): Layer =>
   sl === "equipment" ? "equipment" : sl === "formation" ? "formation" : sl === "possession" ? "possession" : "main";

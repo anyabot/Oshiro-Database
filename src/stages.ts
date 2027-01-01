@@ -173,7 +173,7 @@ export function groupLabel(g: { k: StageGroup; label: string; jp: string }, lang
   return `${g.label}${g.jp ? ` ${g.jp}` : ""}`;
 }
 
-/** Entry Wait is in frames; the battle runs at 30 per second (DAT_00c6d97c). */
+/** Entry Wait is in frames; the battle runs at 30 per second. */
 export const frameSec = (f: number) => Math.round((f / 30) * 10) / 10;
 
 /** EnemyAbility rows in Ability.atb's shape: AbilityEffectType is a UnitEffectID (every row), the
@@ -264,7 +264,7 @@ export const plainText = (s: string) => s.replace(/%c\[[0-9a-fA-F]{6}\]/g, "");
 export const STAT = { hp: "status:101", atk: "status:202", def: "status:301", mdef: "status:304", range: "status:205", move: "status:401" } as const;
 
 /** One stat after the changes: plain % changes keep only the strongest increase and the strongest
- *  decrease ("doesn't stack", FUN_00549240), stacking % kinds and multipliers add up, flat values add. */
+ *  decrease ("doesn't stack"), stacking % kinds and multipliers add up, flat values add. */
 export function applyStat(base: number, mods: EnemyMod[]): number {
   let upMax = 0, downMax = 0, sum = 0, flat = 0;
   for (const m of mods) {

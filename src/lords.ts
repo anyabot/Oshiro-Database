@@ -26,7 +26,7 @@ export const lordDotUrl = (id: number) => `${import.meta.env.BASE_URL}lord-dot/$
 
 const num = (r: RawRow, k: string) => (typeof r[k] === "number" ? (r[k] as number) : 0);
 
-/** A class stat at a level: (Max - Initial) x Lv / MaxLevel + Initial (FUN_0058a430, no card corrections for the lord). */
+/** A class stat at a level: (Max - Initial) x Lv / MaxLevel + Initial (no card corrections for the lord). */
 export function lordStat(c: RawRow, stat: "Health" | "Attack" | "Defense" | "Regeneration", lv: number): number {
   const init = num(c, `Initial${stat}`), max = num(c, `Max${stat}`), cap = num(c, "MaxLevel") || 99;
   return Math.floor(((max - init) * Math.min(lv, cap)) / cap + init);

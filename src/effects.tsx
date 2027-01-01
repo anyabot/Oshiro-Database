@@ -9,6 +9,8 @@ import type { Ability, FieldLink, RawRow } from "./types";
 
 export interface MinedLabel {
   jp: string; n: number; of: number; ex: string[];
+  /** a flag the game client never uses (status 222) */
+  unread?: boolean;
   /** "exe": defined by the game's code + name tables, not mined from text. */
   src?: string;
   dir?: "+" | "-"; unit?: string; form?: "raw" | "add" | "mul" | "milli";
@@ -118,7 +120,7 @@ export function targetJp(defs: EffectDefs, code: number, map = false): string | 
 // 効果重複 / 同種効果と重複; the plain % type 2 almost never does), 2 = plain %, 1 = flat.
 // The game's own item texts print ValueType 4/5 modifiers with "(重複可)" (stackable) and plain
 // % modifiers (2/3) without it (Artifact/Supply effect descriptions).
-// Proven in the exe (FUN_00549240 sorts entries, FUN_00547bc0 applies them): plain % (ValueType 2)
+// In the game's own merge: plain % (ValueType 2)
 // increases/decreases of one status keep only the strongest increase and the strongest decrease;
 // ValueType 3/4/5 entries are summed. Flat values (1) are summed too, except for the statuses in
 // FLAT_MAX_STATUS, which also keep only the strongest.
@@ -188,12 +190,9 @@ function effectRow(table: string, row: RawRow, v: number, modifierText: (code: n
   const tags = [...on, ...extra].join(", ");
   switch (table) {
     case "DealDamageEffect": {
-      // FUN_00564cb0 registers type 1 -> FUN_00563700 (hit kind 11: independent damage, ATK clamped to the
-      // global limits) and type 2 -> FUN_005638c0 (hit kind 4: an attack carrying the source's status set).
-      // FUN_00564f20 picks the base by ValueType (1 ATK, 2 flat, 3 current HP, 4 max HP); FUN_00aedf40:
-      // damage = value x base / 100, at least MinDamage. FUN_00564f20 reads ATK from its 2nd argument and
-      // HP from its 3rd; both handlers pass the unit hit ([rec+4]) as the 3rd (type 2 swaps in the attacker
-      // [rec] only for ValueType 1), so 3/4 are always the hit unit's HP: every text says 敵の現在耐久 / 最大耐久.
+      // type 1 = independent damage, ATK clamped to the global limits; type 2 = an attack carrying the source's
+      // status set. Base by ValueType: 1 ATK, 2 flat, 3 current HP, 4 max HP; damage = value x base / 100, at
+      // least MinDamage. 3/4 are always the hit unit's HP: every text says 敵の現在耐久 / 最大耐久.
       const own = row.DealDamageEffectType === 2;
       const base: Record<number, string> = {
         1: "ATK", 3: "the target's current HP", 4: "the target's max HP",
@@ -207,7 +206,7 @@ function effectRow(table: string, row: RawRow, v: number, modifierText: (code: n
       return `${kind} ${amount}${tags ? ` (${tags})` : ""}`;
     }
     case "OnTakeDamageEffect": {
-      // OTD handlers FUN_00aee7f0..00aeea80 (struct[0] = type, [1] = ValueType: 2 flat, else %)
+      // ValueType: 2 flat, else %
       const flat = row.ValueType === 2;
       const from = tags ? ` (from ${tags})` : "";
       switch (row.OTDEffectType) {
@@ -221,7 +220,7 @@ function effectRow(table: string, row: RawRow, v: number, modifierText: (code: n
         case 5: return `when attacked${from}: damage split into hits of ${v}`;
         case 6: return `damage taken${from} ${flat ? `−${v}` : `−${v}%`}`;
         case 7: return `damage taken${from} ${flat ? `+${v}` : `+${v}%`}`;
-        // 8-11 named from the AbilityType 3 rows that build them (FUN_00af72f0 -> FUN_00aee620(type, VT)):
+        // 8-11 named from the AbilityType 3 rows that build them:
         // 8 殿/蔵へのダメージを代わりに受ける, 9 攻撃を受ける度に耐久が1のみ減少, 10 攻撃を回避, 11 N以下のダメージを無効化
         case 8: return `damage aimed at them is taken by this unit instead${from}`;
         case 9: return `each hit${from} takes only 1 HP (value ${v})`;
@@ -231,7 +230,7 @@ function effectRow(table: string, row: RawRow, v: number, modifierText: (code: n
       return `when taking damage: effect type ${row.OTDEffectType} ${v} (value type ${row.ValueType}${tags ? `; from ${tags}` : ""})`;
     }
     case "OnGiveDamageEffect": {
-      // OGD handlers FUN_00af2370 (type 1: +) / FUN_00af23b0 (type 2: −); ValueType 2 flat, else %
+      // type 1: +, type 2: −; ValueType 2 flat, else %
       const unit = row.ValueType === 2 ? "" : "%";
       const on = tags ? ` (${tags})` : "";
       if (row.OGDEffectType === 1) return `damage dealt${on} +${v}${unit}`;
@@ -254,7 +253,7 @@ function effectRow(table: string, row: RawRow, v: number, modifierText: (code: n
         if (sgn) what = `${sgn[1]} ${sgn[2] === "+" ? "increases" : "decreases"} (${sgn[3] ? "%" : "flat"})`;
         else if (mul) what = `${mul[1]} ${Number(mul[2]) >= 1 ? "increases" : "decreases"} (×)`;
         else if (set) {
-          // ImmunityEffect 1 / 22 (exe comparator FUN_00af9c20: 5 <, 1 ==) on "move speed set to v": the game's
+          // ImmunityEffect 1 / 22 (operators 5 <, 1 ==) on "move speed set to v": the game's
           // texts name them 後退 (pushed back = a negative speed; 「後退効果を無効」, 7001 on 792 enemies) and
           // 移動速度変更 / 停止 (set to 0; 金覆輪形兜 「後退と移動速度変更効果を受けない(低下は有効)」 = 7001 + 8023)
           if (/^Move speed$/.test(set[1]) && op === 5) return "immune to knockback (後退)";
@@ -278,9 +277,7 @@ function effectRow(table: string, row: RawRow, v: number, modifierText: (code: n
   return `${table} ${v}`;
 }
 
-// Condition operators, from the exe's comparator registry (FUN_00af9c20; constructors FUN_00b64740..
-// 00b64860 store the code, vtable slot 2 compares value with threshold): 0 never, 1 ==, 2 !=, 3 >, 4 >=,
-// 5 <, 6 <=. (1, 4 and 6 had been named from texts before; the exe agrees.)
+// Condition operators: 0 never, 1 ==, 2 !=, 3 >, 4 >=, 5 <, 6 <=.
 export const OP_SYMBOL: Record<number, string> = { 0: "never", 1: "=", 2: "≠", 3: ">", 4: "≥", 5: "<", 6: "≤" };
 
 // Crowd-control types the guide texts don't name, named by the texts of every row that inflicts them:
@@ -323,13 +320,12 @@ const UNIT_EFFECT_TABLE: Record<number, string> = {
   9: "DealDamageEffect",
 };
 
-// Ability condition kinds (AbilityTypeDetail of types 1, 2, 10-19, 23): FUN_00548d20 turns EffectValue v
-// into the amount from counters FUN_0054a110 keeps; d = AbilityEffectDetail. "×count" kinds are capped
-// at LimitValue. Counters: 2 = units in range whose side is in the hostile-side list (FUN_00551bd0),
-// 6 = castle girls in range other than self, 7 = same-side non-building units in range (FUN_00551c00),
-// 5 = the unit's own counter +0x88c0, 9 = stage from FUN_004fab60 (rows 1..9 under one head),
-// 10 = units in range by Tokusei id d, 11/12 = BlockCount (status 303), 14 = counter +0x7c,
-// 17/18 = the unit's own ambush (伏兵) map. Kinds with no rows in the data stay unworded.
+// Ability condition kinds (AbilityTypeDetail of types 1, 2, 10-19, 23): how EffectValue v becomes the amount;
+// d = AbilityEffectDetail. "×count" kinds are capped at LimitValue. Counters: 2 = hostile units in range,
+// 5 = the unit's own knockouts, 6 = castle girls in range other than self, 7 = same-side non-building units
+// in range, 9 = giantification stage (rows 1..9 under one head), 10 = units in range by Tokusei id d,
+// 11/12 = BlockCount (status 303), 14 = knockouts in the formation, 17/18 = the unit's own ambush units
+// (伏兵). Kinds with no rows in the data stay unworded.
 const per = (what: string, d: number) => (d > 1 ? `per ${d} ${what}` : `per ${what}`);
 const CONDITION: Record<number, (d: number, trait: (id: number) => string) => string> = {
   2: () => "per enemy in range",
@@ -345,17 +341,13 @@ const CONDITION: Record<number, (d: number, trait: (id: number) => string) => st
   18: (d) => per("own ambush unit (伏兵) deployed", d),
 };
 
-// Class abilities (AbilityType 6): FUN_00af82e0 -> registry FUN_0056d460, detail N -> handler object
-// 0xd437e0 - 8N (vtable 0xc641d0 + 0x10(N-1); slot 2 applies, slot 3 removes). v = EffectValue,
-// d = AbilityEffectDetail. Movement handlers set one bit of the unit flag word +0x88ac, the move
-// mode +0x88d0 = d, and FUN_00511340(v) the move speed (100 airships, 1500 "高速", 99999 teleport).
-// FUN_004afcd0 gates tiles per bit: bit 0 -> tiles {4, 1}, bit 1 -> {5, 1}, bit 2 -> {4, 5, 1},
-// bit 3 -> tile 9 only, bit 4 -> all but 10. Tile 9 = 水上 (AbilityLocationType 9), 4 = 近接マス
-// (bit 0's only users carry 近接武器種 weapons: 戦棍, 刀), 5 = 遠隔マス; bit 2 = "遠近マス移動可能".
+// Class abilities (AbilityType 6): v = EffectValue, d = AbilityEffectDetail. The movement ones take the move
+// speed from v (100 airships, 1500 "高速", 99999 teleport) and the move mode from d. Tiles: 16 = 近接マス (its
+// only users carry 近接武器種 weapons: 戦棍, 刀), 17 = 遠隔マス, 18 = both ("遠近マス移動可能"), 9 = 水上 only,
+// 12 = all but tile type 10.
 const moveSpeed = (v: number) => (v >= 99999 ? "instant (teleport)" : String(v));
-// Motion slots (FUN_004305c0 keys): 1 attack, 2 stand, 3 walk. Move mode (+0x88d0, FUN_005124b0): 3/4/7 move
-// with the walk slot (FUN_004fc130), 2/6/9 with the stand slot (FUN_004fc0a0); mode 4 takes 歩き2 and mode 9
-// 立ち2 when the weapon has that flag (Weapon.atb bytes +0x9d / +0x9c via FUN_0057daa0 / FUN_0057da20).
+// Motion slots: 1 attack, 2 stand, 3 walk. Move modes 3/4/7 move with the walk slot, 2/6/9 with the stand
+// slot; mode 4 takes 歩き2 and mode 9 立ち2 when the weapon has that flag.
 const MOVE_MODE: Record<number, string> = {
   2: "moves in its stand pose", 3: "walks", 4: "walks with its second walk motion (歩き2)", 6: "moves in its stand pose",
   7: "walks", 9: "moves in its second stand pose (立ち2)",
@@ -450,41 +442,35 @@ export function tokenHits(defs: EffectDefs, card: { weapon_motions?: number[] | 
 }
 
 const CLASS_ABILITY: Record<number, (v: number, d: number) => string> = {
-  // the registry FUN_0056d460 holds details 1-23 only: a detail-0 row matches no handler
+  // details 1-23 exist: a detail-0 row does nothing
   0: (v) => `no effect (class-ability detail 0 has no handler; value ${v})`,
-  // FUN_0056c3c0 -> weapon attack strategy; values are the AttackStrategyID (攻撃方法) set: 101-106, 1101
+  // values are the AttackStrategyID (攻撃方法) set: 101-106, 1101
   3: (v) => `attack method (攻撃方法) → #${v}`,
-  // FUN_00507960 -> visitor slot 0x58; values are BattleCharaTextureInfo ids ("…クラス特技モーション")
+  // values are BattleCharaTextureInfo ids ("…クラス特技モーション")
   6: (v) => `battle motion set → #${v} (its attack animation sets the hit count)`,
-  // bit 3 of +0x88ac (FUN_00511250)
   9: (v, d) => `can move on water tiles (水上), move speed ${moveSpeed(v)}${moveMode(d)}`,
-  // bit 4 (FUN_00511190)
   12: (v, d) => `can move on all tiles, move speed ${moveSpeed(v)}${moveMode(d)}`,
-  // FUN_0050fa90 -> command (1, v, d) skipped for unit kinds 1/5/6/7/8; every v in the data is an AbilityID
+  // skipped for unit kinds 1/5/6/7/8; every v in the data is an AbilityID
   // (2102 気還元率上昇【全城娘】・弐 on 陣貝クラス特技, 99165 雷槍斉射, ...); d = 1 or 2 (meaning not traced)
   7: (v, d) => `activates ability #${v}${d ? ` (mode ${d})` : ""}`,
   // the ability named 戦車搭乗ボイス再生用 ("for playing the tank-boarding voice") is a single 6/8 row
   8: (v, d) => `plays voice (ボイス再生) #${v}${d ? ` (mode ${d})` : ""}`,
-  // FUN_0056c560: stand-motion slot 2 from motion variant v; v 9 = 立ち2 when the weapon has 立ち2モーションフラグ
+  // stand motion from variant v; v 9 = 立ち2 when the weapon has 立ち2モーションフラグ
   10: (v) => `stand motion → variant ${v}${v === 9 ? " (立ち2 / stand2)" : ""}`,
-  // FUN_0056c330: attack-motion slot 1 from variant v; v 8 = 攻撃2 when the weapon has 攻撃2モーションフラグ
+  // attack motion from variant v; v 8 = 攻撃2 when the weapon has 攻撃2モーションフラグ
   11: (v) => `attack motion → variant ${v}${v === 8 ? " (攻撃2 / attack2)" : ""}`,
-  // bit 12 (FUN_00511480), tested with bit 3 by the placement checks FUN_00559d80 / FUN_00579d50
   13: () => "can be deployed on boat tiles (舟マス配置可能)",
-  // FUN_00512fa0 -> FUN_00517960 runs a one-off command. Every owner has a twin card (Card.DependenceCardId,
+  // every owner has a twin card (Card.DependenceCardId,
   // CardType 15); value 6935 is [お月見]松本城's twin, 1 = the card's own twin; 腐川冬子 (twin 9054
   // ジェノサイダー翔) says 「ジェノサイダー翔」になり
   5: (v) => (v > 1 ? `turns into its alternate form (card #${v})` : "turns into its alternate form (its twin card)"),
-  // FUN_0050fbd0 / FUN_0050fd20: attaches effect id v to the unit's sprite
+  // attaches effect id v to the unit's sprite
   14: (v) => `visual effect #${v}`,
   15: (v) => `visual effect #${v}`,
-  // bit 0 (FUN_005111f0)
   16: (v, d) => `can move on melee tiles (近接マス), move speed ${moveSpeed(v)}${moveMode(d)}`,
-  // bit 1 (FUN_00511220)
   17: (v, d) => `can move on ranged tiles (遠隔マス), move speed ${moveSpeed(v)}${moveMode(d)}`,
-  // bit 2 (FUN_005111c0)
   18: (v, d) => `can move on melee and ranged tiles (遠近マス), move speed ${moveSpeed(v)}${moveMode(d)}`,
-  // +0x8918 / +0x891c / +0x8920; values n+1 / n / n+2 follow MovingAttack's 移動中 / 移動前 / 移動後 ids
+  // values n+1 / n / n+2 follow MovingAttack's 移動中 / 移動前 / 移動後 ids
   19: (v) => `walking motion (移動中モーション) → #${v}`,
   20: (v) => `walk-start motion (移動前モーション) → #${v}`,
   21: (v) => `walk-end motion (移動後モーション) → #${v}`,
@@ -640,7 +626,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
   const lineWho: Sentence["lineWho"] = [];
   // the last stat change modifier() worded; take() files it under the sentence about to be pushed
   let last: Omit<BuffFact, "who" | "side" | "line"> | null = null;
-  // unit of the row's amount, for its LimitValue cap (same scale as EffectValue, FUN_00ae8700)
+  // unit of the row's amount, for its LimitValue cap (same scale as EffectValue)
   let limitFmt = (lim: number): string => `${lim}`;
   const take = (who: string, side: "ally" | "enemy", note = "") => {
     // a change can carry its own condition (attack bonus: "while own ATK ≥ 10000"); it leads the note
@@ -718,15 +704,15 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     const statName = stat.replace(/ %$/, "");
     // 221 攻撃しない is a state (its texts: 「攻撃をしない」); set to 1 = it doesn't attack
     if (status === 221 && expr === 3) return v > 0 ? stat : `${stat} removed`;
-    // value kinds the exe defines: on/off states and bitmasks (data/status_types_exe.json)
+    // value kinds: on/off states and bitmasks
     const kind = defs.labels[`statuskind:${status}`]?.jp;
-    // a flag the exe registers but never reads (data/status_types_exe.json kinds proof): said so, not named
-    const unread = defs.labels[`statuskind:${status}`]?.ex[0]?.includes("No reader") ? " (the game client never reads it)" : "";
+    // a flag the game client never uses: said so, not named
+    const unread = defs.labels[`statuskind:${status}`]?.unread ? " (the game client never reads it)" : "";
     // on/off states read as the state itself: "Can't be targeted", "… removed"
     const off = /^Can't /.test(stat) ? `can ${stat.slice(6)} again` : `${stat} removed`;
     if (kind === "bool") return (expr === 3 ? (v > 0 ? stat : off) : `${stat} ${expr === 2 ? "−" : "+"}${v}`) + unread;
     if (kind === "bitmask") {
-      // bits that the exe maps to crowd-control (状態異常) types (FUN_00acea70)
+      // bits that the exe maps to crowd-control (状態異常) types
       const types: string[] = [];
       let rest = v;
       for (let b = 1; b <= v; b <<= 1) {
@@ -749,7 +735,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
       if (status === 319 && v === 0xffff) return `${stat}: all weather`;
       if (weathers.length && !wrest) return `${stat}${expr === 5 ? " removed" : ""}: ${weathers.join(", ")}`;
       if (types.length && !rest) {
-        // ExpressionType 4 = OR (gains), 5 = AND-NOT (loses), 3 = set (FUN_00ae7c20)
+        // ExpressionType 4 = OR (gains), 5 = AND-NOT (loses), 3 = set
         const how = expr === 5 || expr === 2 ? "loses" : expr === 3 ? "set to" : "gains";
         const names = types.map((t) => (/^\d+$/.test(t) ? (CC_TEXT[Number(t)]?.replace(/ \(.*\)$/, "") ?? `ailment #${t}`) : JP_EN[t] ?? t)).join(", ");
         // 312/313 状態異常無効: "immune to Paralysis, Burn, …"
@@ -776,7 +762,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     // a negative move speed for a split second pushes the unit back (後退させる; e.g. −2000 for 0.1 s)
     if (status === 401 && expr === 3 && v < 0) return `knocked back (move speed −${-v})`;
     if (status === 401 && expr === 3 && v === 0) return "can't move (move speed 0)";
-    // 104 is a time in ms (regen interval, FUN_0050e710)
+    // 104 is a time in ms (regen interval)
     if (status === 104 && expr === 3) {
       last = { key: "status:104", dir: "=", unit: "s", v: v / 1000 };
       return `Regen interval set to ${fmt(v / 1000)}s`;
@@ -801,7 +787,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
       return `${statName} ${v}%`;
     }
     let amount: string;
-    // set from another status (ValueType 6, FUN_00ae7f10): 大薙刀僧兜 「自身の攻撃と防御が現在耐久の半分の値になる」 =
+    // set from another status (ValueType 6): 大薙刀僧兜 「自身の攻撃と防御が現在耐久の半分の値になる」 =
     // SMT 403 / 419 set ATK / DEF to 50% of status 102 (current HP)
     if (expr === 3 && vt === 6) amount = `set to ${v}% of ${refSender ? "the giver's " : ""}${word(`status:${ref}`, `stat ${ref}`)}`;
     else if (expr === 3) {
@@ -816,12 +802,12 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     else if (w?.unit === "倍" && w.form === "add") amount = `×${fmt(dir === "-" ? 1 - v / 100 : 1 + v / 100)}`;
     else if (w?.unit === "倍" && w.form === "mul") amount = `×${fmt(v / 100)}`;
     else if (w?.unit === "秒") amount = `${sign}${w.form === "milli" ? fmt(v / 1000) : v}s`;
-    // ValueType 1, 7 and 8 are flat (FUN_00ae7f10 returns the value itself for all three)
+    // ValueType 1, 7 and 8 are flat
     else if (vt === 1 || vt === 7 || vt === 8) amount = `${sign}${v}${pctStatus ? "%" : ""}`;
     // 3 and 5 are the % kinds that stack (their texts: 「耐久が50％低下」 with ValueType 5)
     else if (vt === 2 || vt === 3 || vt === 4 || vt === 5) amount = `${sign}${v}%`;
     // ValueType 6 = v% of another status. A count status (505 special-attack stock: +StockValue each time
-    // the gauge fills, FUN_00508050) reads as "+v/100 per stock": 50000 on 505 = +500 while 1 stock is held
+    // the gauge fills) reads as "+v/100 per stock": 50000 on 505 = +500 while 1 stock is held
     else if (vt === 6 && COUNT_STATUS[ref]) {
       amount = `${sign}${fmt(v / 100)} per ${COUNT_STATUS[ref]}`;
       if (dir) last = { key: `status:${status}`, dir: dir as "+" | "-", unit: "", v: v / 100, note: `per ${COUNT_STATUS[ref]}` };
@@ -981,16 +967,14 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
   const PER_COUNT = new Set([2, 5, 6, 7, 10, 14, 17, 18]);
   const tail = (): string => {
     const parts: string[] = [];
-    // AbilityTypeDetail 3 = a growing effect (FUN_00ae8ae0): each trigger counts, and once the count
+    // AbilityTypeDetail 3 = a growing effect: each trigger counts, and once the count
     // reaches AbilityEffectDetail (0 = every trigger) EffectValue is added again, capped at LimitValue;
     // with EnableReverseEffect (反転化有効) it subtracts instead while the unit's status 315 反転化 is on
-    // (FUN_00546780 passes 315 as FUN_00ae8ae0's 3rd argument). AbilityType 19 triggers on a 1 s timer (FUN_005090b0,
-    // 30 frames at DAT_00c6d97c = 30 fps), so its AbilityEffectDetail is seconds per step.
-    // only ability types whose handler reads AbilityTypeDetail as a condition kind (FUN_00af8580 is
-    // called for types 1, 2, 11-19, 23; type 10 runs the same kind loop in FUN_00af7830)
+    // (status 315). AbilityType 19 triggers on a 1 s timer, so its AbilityEffectDetail is seconds per step.
+    // only the ability types that use AbilityTypeDetail as a condition kind
     const KIND_TYPES = new Set([1, 2, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 23]);
-    // (type 10 only for TypeDetail 3: FUN_00af7830 sends 1 to damage, 2 to a heal record)
-    // FUN_00ae8ae0 runs only when the same source re-applies a still-active status set, and clamps the
+    // (type 10 only for TypeDetail 3: 1 is damage, 2 a heal)
+    // it grows only when the same source re-applies a still-active status set, and the game clamps the
     // grown value to LimitValue (min(value, limit); limit 0 clamps to 0), so rows without a LimitValue
     // never grow: all 281 such rows (type 10 Great Magic, type 1 auras) describe a fixed amount, all
     // 572 with one describe ずつ/上限 growth
@@ -1152,24 +1136,23 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
       fileBag("Enemy hit", "enemy", [trigger ? cap(trigger) : "", tl.replace(/^, /, "")].filter(Boolean).join(", "));
       text.push(`${lead}${body}${tl}`);
     } else if (at === 9 && defs.effect_tables?.DealDamageEffect?.[atd]) {
-      // AbilityType 9 handler FUN_00af5150: AbilityTypeDetail looked up by FUN_00aa9b40 = DealDamageEffectID
+      // AbilityType 9: AbilityTypeDetail = DealDamageEffectID
       // (all 35 ids in the data are DealDamageEffect rows; e.g. 1028 = magic, ATK, every 2s = 2秒毎に攻撃の
-      // 0.5倍の術ダメージ with EffectValue 50), EffectValue = amount (FUN_00aedeb0)
+      // 0.5倍の術ダメージ with EffectValue 50), EffectValue = amount
       const row = defs.effect_tables.DealDamageEffect[atd];
       text.push(`${lead}${effectRow("DealDamageEffect", row, v, modifier, ccName)}${perGrowUp}${tail()}`);
     } else if (at === 8 && (atd === 1 || atd === 2)) {
-      // AbilityType 8 handler FUN_00af5bb0: OnGiveDamage of type = AbilityTypeDetail with ValueType 1 (%)
-      // (FUN_00af2310(type, 1, ...)); it never reads StatusModifierType
+      // AbilityType 8: OnGiveDamage of type = AbilityTypeDetail with ValueType 1 (%); StatusModifierType is unused
       num("StatusModifierType");
       const tl = tail();
       damageFact("dealt", atd === 1 ? "+" : "-", "%", v);
       file(tl, perGrowUp.slice(2));
       text.push(`${lead}${effectRow("OnGiveDamageEffect", { OGDEffectType: atd, ValueType: 1 }, v, modifier, ccName)}${perGrowUp}${tl}`);
     } else if (at === 3 && atd >= 1 && atd <= 11) {
-      // FUN_00af72f0 never reads StatusModifierType (2 rows set it; their texts say 被ダメージ上昇)
+      // StatusModifierType is unused here (2 rows set it; their texts say 被ダメージ上昇)
       num("StatusModifierType");
-      // AbilityType 3 handler FUN_00af72f0: OnTakeDamage effect of type = AbilityTypeDetail, ValueType per
-      // type (FUN_00aee620 2nd arg: 2 = flat for 4, 5, 9, 10, 11; 1 = % otherwise); Effect = hit visual id
+      // AbilityType 3: OnTakeDamage effect of type = AbilityTypeDetail, ValueType per
+      // type (2 = flat for 4, 5, 9, 10, 11; 1 = % otherwise); Effect = hit visual id
       num("Effect");
       const vt = [4, 5, 9, 10, 11].includes(atd) ? 2 : 1;
       const tl = tail();
@@ -1180,7 +1163,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
       const shots = atd === 6 ? motionHits(defs, v) : null;
       text.push(`${lead}${shots ? shots.text : CLASS_ABILITY[atd](v, num("AbilityEffectDetail"))}${name ? ` 「${name}」` : ""}${tail()}`);
     } else if (at === 5 && atd === 1) {
-      // natural Ki tick FUN_0042ce10: 1 Ki (100 units) per tick + EffectValue units; a 2nd/3rd unit with
+      // natural Ki tick: 1 Ki (100 units) per tick + EffectValue units; a 2nd/3rd unit with
       // the same effect counts 1/2, 1/4 (BattleSystemConfig 205 = 2)
       word("abilitytype:5/1", "");
       const tl = tail();
@@ -1270,7 +1253,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     if (resolved == null) { resolved = `${word(key, `effect ${et}`)} ${amountFor(key, v)}`; labelFact(key, v); }
     // a spot's bonus stacks with the terrain bonus (its texts: 地形属性と重複); one spot, one occupant
     if (kind === "placement") resolved = resolved.replace(/, doesn't stack$/, "");
-    // formation specialties all add up with each other (FUN_00588220 -> FUN_005894a0 applies every row in turn,
+    // formation specialties all add up with each other (every row applies in turn,
     // no strongest-only step), unlike battle buffs
     if (kind === "organized") {
       resolved = resolved.replace(/, doesn't stack\b/g, ", stacks");
@@ -1402,7 +1385,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     // a 自分のみ stratagem's target is its user
     if (ctx.selfOnly && subject === "Target") subject = "Self";
     // EffectDetailType (ユニット効果詳細) / EffectDetailValue are the ability condition kind and its
-    // parameter d (FUN_00548d20): rows agree with their stratagem texts (2 敵1体につき, 5 大破数に応じて,
+    // parameter d: rows agree with their stratagem texts (2 敵1体につき, 5 大破数に応じて,
     // 6 城娘1体につき, 7 味方1体につき, 9 d=5 最大化時, 10 d=2 [夏]城娘1体につき, 3 ずつ上昇/N秒毎)
     const dt = num("EffectDetailType"), dv = num("EffectDetailValue");
     let per = "";
@@ -1440,7 +1423,7 @@ export function describeRow(r0: RawRow, kind: RowKind, defs: EffectDefs, link?: 
     // (reduction amounts have no "set to": "Physical damage reduction 10%, grows by that amount …")
     const grown = text.map((t) => t
       // a triggered effect with a timer is re-applied by each new trigger: the game replaces the live copy and
-      // restarts its timer (FUN_00546780 -> FUN_00498840 copy / FUN_00ae8ae0 growth, then FUN_00414720 reset)
+      // restarts its timer
       .replace(/^(.*\b(?:each time (?:it is )?attacked|each attack(?: it makes)?|each hit(?: taken)?|each (?:enemy it defeats|enemy defeated|kill)|on hit|with its special attack)\b.*?, for [\d.]+s)(?=,|$)/i, "$1, refreshes")
       // on its own unit the giver is itself: "Self: DEF set to 50% of its Current HP"
       .replace(/^(Self: [^·]*?) of the giver's /, "$1 of its ")

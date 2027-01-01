@@ -44,8 +44,8 @@ export function combinedLines(facts: Fact[]): string[] {
   const amount = (f: Fact) => f.max ?? f.v;
   const same = (a: Fact, b: Fact) => a.key === b.key && a.dir === b.dir && a.unit === b.unit;
 
-  // 1. stacking bonuses on a group and on a narrower group add up for the narrower group. The exe's
-  //    in-battle merge (FUN_00549240 sorts entries, FUN_00547bc0 applies them) sums flat (ValueType 1)
+  // 1. stacking bonuses on a group and on a narrower group add up for the narrower group. The game's
+  //    in-battle merge sums flat (ValueType 1)
   //    changes of one status except those in effects.tsx FLAT_MAX_STATUS, and sums ValueType 3/4/5; only
   //    rows the decoder marks "stacks" are combined here
   for (const [baseRe, isSub] of BASES) {
@@ -67,9 +67,9 @@ export function combinedLines(facts: Fact[]): string[] {
   }
 
   // 2. a ladder of attack-bonus multipliers on one condition: every row whose condition holds applies, and
-  //    they multiply. The exe: FUN_00546f40(attacker, target) walks the attacker's attack-bonus entries and,
-  //    for each whose condition passes (FUN_00af9bf0), sets total = bonus * total / 100 (integer percent,
-  //    truncated each step); the damage formula FUN_004cd680 then does damage * total / 100.
+  //    they multiply. The game walks the attacker's attack-bonus entries and, for each whose condition passes,
+  //    sets total = bonus * total / 100 (integer percent, truncated each step); the damage is then
+  //    damage * total / 100.
   //    壮大華麗の武芸: 109 → 117 → 126 → 136 → 146 → 157 → 169 → 184 → 200 = its text's 最大2倍
   const ladders = new Map<string, { f: Fact; thr: number }[]>();
   // every-hit bonuses (a condition that always holds, e.g. own HP ≤ 100%) pass too, so they multiply into
